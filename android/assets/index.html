@@ -110,6 +110,15 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
 #scanVideo{display:block;width:100%;max-height:56vh;background:#111;border-radius:12px;object-fit:cover}
 #scanManualBox{margin-top:10px;font-size:12px;color:#475569}
 #scanManual{width:100%;min-height:58px;border:1px solid var(--line);border-radius:8px;padding:6px;font-size:12px;font-family:ui-monospace,Menlo,monospace}
+#chromeImportDialog{width:min(94vw,560px);max-height:92vh;overflow-y:auto}
+#chromeImportList{max-height:52vh;overflow-y:auto;border:1px solid var(--line);border-radius:10px;margin:8px 0;padding:0 8px;background:#fbfdff}
+.chrome-row{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px dashed #e2e8f0}
+.chrome-row:last-child{border-bottom:0}
+.chrome-row .meta{flex:1;min-width:0;font-size:12px;color:#475569}
+.chrome-row .nm{font-weight:750;font-size:13px;color:#0f172a}
+.chrome-row .sub{word-break:break-all;margin-top:2px}
+.chrome-row select{max-width:100%;font-size:12px;margin-top:4px}
+.chrome-warn{color:#9a3412}
 @media (max-width:560px){
   .topbar{padding:10px 12px;gap:8px;flex-direction:column;align-items:stretch}
   .topactions{justify-content:flex-start}
@@ -170,9 +179,11 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
       <button class="btn" id="changePassBtn" type="button">更改主密码</button>
       <button class="btn" id="exportBtn" type="button">导出加密备份</button>
       <button class="btn" id="importBtn" type="button">导入备份</button>
+      <button class="btn" id="chromeCsvBtn" type="button">导入 Chrome 密码 CSV</button>
       <button class="btn" id="receiveBtn" type="button">扫码接收分享</button>
       <button class="btn danger" id="clearBtn" type="button">清空本机数据</button>
       <input id="importFile" type="file" accept=".json,application/json" hidden>
+      <input id="chromeCsvFile" type="file" accept=".csv,text/csv,text/plain" hidden>
     </div>
     <p class="tiny" style="margin-top:10px">备份文件也是加密的；换手机时用「导入备份」+ 同一主密码解锁。浏览器 / 设备之间不会自动同步。</p>
   </section>
@@ -271,6 +282,18 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
     <textarea id="scanManual" spellcheck="false" placeholder="AVS1:..."></textarea>
     <button type="button" class="btn" id="scanManualGo">确认文本码</button>
   </details>
+</dialog>
+
+<dialog id="chromeImportDialog" aria-labelledby="chromeImportTitle">
+  <h2 id="chromeImportTitle">导入 Chrome 密码 CSV</h2>
+  <p id="chromeImportSummary"></p>
+  <p class="tiny">Chrome / Google Password Manager 导出的 CSV 是<b>明文</b>；只在本机 App 内读取，不上传。导入后建议把 CSV 从手机删除。只匹配这 34 个申请入口的域名；其他网站的密码不会被导入。</p>
+  <div id="chromeImportList"></div>
+  <p id="chromeImportError" class="err" role="alert"></p>
+  <div class="dlgbtns">
+    <button type="button" class="btn" id="chromeImportCancel">取消</button>
+    <button type="button" class="btn primary" id="chromeImportApply">导入选中的账号</button>
+  </div>
 </dialog>
 
 <noscript><div style="padding:20px">此页面需要启用 JavaScript 才能生成学校列表并使用加密保险箱。</div></noscript>
@@ -1258,6 +1281,258 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
 
   $('#receiveBtn').addEventListener('click', startReceive);
 
+  /* ------------------------------------------------ Chrome password CSV (v1.2) */
+  const CHROME_DOMAINS = {
+    ucapp:['universityofcalifornia.edu'], commonapp:['commonapp.org'],
+    coalition:['coalitionforcollegeaccess.org','scoir.com'], ucas:['ucas.com'],
+    collegeboard:['collegeboard.org'], ets:['ets.org'],
+    hku:['hku.hk'], hkust:['hkust.edu.hk'], cuhk:['cuhk.edu.hk'],
+    cityu:['cityu.edu.hk'], polyu:['polyu.edu.hk'],
+    berkeley:['berkeley.edu'], ucla:['ucla.edu'], ucsd:['ucsd.edu'],
+    ucdavis:['ucdavis.edu'], uci:['uci.edu'], ucsb:['ucsb.edu'],
+    nyu:['nyu.edu'], northeastern:['northeastern.edu'], uf:['ufl.edu'],
+    uiuc:['illinois.edu'], umich:['umich.edu'], unc:['unc.edu'],
+    usc:['usc.edu'], uva:['virginia.edu'], washu:['washu.edu'],
+    ucl:['ucl.ac.uk'], kcl:['kcl.ac.uk'], lse:['lse.ac.uk'],
+    manchester:['manchester.ac.uk'], edinburgh:['ed.ac.uk'],
+    warwick:['warwick.ac.uk'], durham:['durham.ac.uk'], bristol:['bristol.ac.uk']
+  };
+
+  const chromeCsvBtn = $('#chromeCsvBtn');
+  const chromeCsvFile = $('#chromeCsvFile');
+  const chromeImportDialog = $('#chromeImportDialog');
+  const chromeImportSummary = $('#chromeImportSummary');
+  const chromeImportList = $('#chromeImportList');
+  const chromeImportError = $('#chromeImportError');
+  const chromeImportApply = $('#chromeImportApply');
+  let chromeImportModel = null;
+
+  function parseCsvCells(text) {
+    const rows = [];
+    let row = [], cell = '', inQuotes = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (inQuotes) {
+        if (c === '"') {
+          if (text[i + 1] === '"') { cell += '"'; i++; }
+          else inQuotes = false;
+        } else cell += c;
+      } else if (c === '"' && cell === '') inQuotes = true;
+      else if (c === ',') { row.push(cell); cell = ''; }
+      else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+      else if (c !== '\r') cell += c;
+    }
+    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(r => r.some(c => String(c).trim() !== ''));
+  }
+
+  function parseChromeCsv(text) {
+    text = String(text || '').replace(/^\uFEFF/, '');
+    const cells = parseCsvCells(text);
+    if (!cells.length) throw new Error('文件是空的');
+    const headers = cells[0].map(x => String(x || '').trim().toLowerCase());
+    const find = (...names) => headers.findIndex(h => names.includes(h));
+    const iName = find('name', 'title');
+    const iUrl = find('url', 'website', 'origin_url', 'origin');
+    const iUser = find('username', 'user', 'login');
+    const iPass = find('password');
+    const iNote = find('note', 'notes', 'comment');
+    if (iUrl < 0 || iUser < 0 || iPass < 0) {
+      throw new Error('找不到 Chrome CSV 的 url / username / password 列（Chrome 导出应为 name,url,username,password,note）');
+    }
+    const out = [];
+    for (let i = 1; i < cells.length; i++) {
+      const c = cells[i];
+      out.push({
+        name: iName >= 0 ? String(c[iName] || '') : '',
+        url: String(c[iUrl] || '').trim(),
+        username: String(c[iUser] || '').trim(),
+        password: iPass >= 0 ? String(c[iPass] || '') : '',
+        note: iNote >= 0 ? String(c[iNote] || '') : ''
+      });
+    }
+    return out;
+  }
+
+  function chromeHost(u) {
+    try {
+      const x = new URL(String(u).indexOf('://') >= 0 ? u : ('https://' + u));
+      return x.hostname.toLowerCase().replace(/\.$/, '');
+    } catch (e) { return String(u || ''); }
+  }
+
+  function chromeSchoolForUrl(u) {
+    const host = chromeHost(u);
+    if (!host) return null;
+    for (const s of SCHOOLS) {
+      const domains = CHROME_DOMAINS[s.id] || [];
+      for (const d of domains) {
+        if (host === d || host.endsWith('.' + d)) return s.id;
+      }
+    }
+    return null;
+  }
+
+  function chromeHasExisting(id) {
+    const old = entries[id] || {};
+    return ['username', 'email', 'password', 'extra'].some(k => String(old[k] || '').trim());
+  }
+
+  function buildChromeImportModel(rows) {
+    const grouped = {};
+    let total = 0, unmatched = 0;
+    for (const r of rows) {
+      if (!r.url) { unmatched++; continue; }
+      const id = chromeSchoolForUrl(r.url);
+      if (!id) { unmatched++; continue; }
+      if (!r.username && !r.password) continue;
+      (grouped[id] = grouped[id] || []).push(r);
+      total++;
+    }
+    const groups = SCHOOLS.filter(s => grouped[s.id]).map(s => {
+      const list = grouped[s.id];
+      const old = entries[s.id] || {};
+      const oldId = String(old.username || old.email || '').trim().toLowerCase();
+      let chosen = 0;
+      if (oldId) {
+        const j = list.findIndex(r => r.username.trim().toLowerCase() === oldId);
+        if (j >= 0) chosen = j;
+      }
+      if (!chosen) {
+        const target = chromeHost(s.url);
+        const j = list.findIndex(r => chromeHost(r.url) === target);
+        if (j >= 0) chosen = j;
+      }
+      return {id:s.id, rows:list, chosen};
+    });
+    return {groups, total, unmatched, rowCount: Math.max(0, rows.length)};
+  }
+
+  function updateChromeImportApplyLabel() {
+    let n = 0;
+    chromeImportList.querySelectorAll('.chrome-check').forEach(c => { if (c.checked) n++; });
+    chromeImportApply.textContent = '导入选中的 ' + n + ' 个账号';
+    chromeImportApply.disabled = n === 0;
+  }
+
+  function chromeRowSub(row) {
+    return '用户名：<b>' + esc(row.username || '（空）') + '</b> · 密码：' +
+      (row.password ? ('已填（' + row.password.length + ' 字符）') : '空');
+  }
+
+  function renderChromeImport() {
+    const model = chromeImportModel;
+    if (!model) return;
+    chromeImportList.innerHTML = '';
+    if (!model.groups.length) {
+      chromeImportSummary.textContent = 'CSV 共 ' + model.rowCount + ' 行，但没有找到与这 34 个申请入口域名匹配的账号。';
+      chromeImportList.innerHTML = '<p class="tiny" style="padding:10px 0">没有可导入的学校。Chrome 导出文件里可能没有这些学校的密码。</p>';
+      updateChromeImportApplyLabel();
+      return;
+    }
+    chromeImportSummary.textContent = 'CSV 共 ' + model.rowCount + ' 行：匹配到 ' + model.total +
+      ' 条 / ' + model.groups.length + ' 所学校' +
+      (model.unmatched ? ('；未匹配 ' + model.unmatched + ' 条（已忽略）') : '') + '。已有内容的学校默认不勾选。';
+    model.groups.forEach((g, idx) => {
+      const s = SCHOOLS.find(x => x.id === g.id);
+      const row = g.rows[g.chosen] || g.rows[0];
+      const exists = chromeHasExisting(g.id);
+      let options = '';
+      if (g.rows.length > 1) {
+        options = '<select class="chrome-pick">' + g.rows.map((r, i) =>
+          '<option value="' + i + '"' + (i === g.chosen ? ' selected' : '') + '>' +
+          esc(r.username || '（无用户名）') + ' — ' + esc(chromeHost(r.url)) + '</option>').join('') + '</select>';
+      }
+      chromeImportList.insertAdjacentHTML('beforeend',
+        '<div class="chrome-row" data-chrome-idx="' + idx + '">' +
+        '<input type="checkbox" class="chrome-check"' + (exists ? '' : ' checked') + ' aria-label="导入 ' + esc(s.name) + '">' +
+        '<div class="meta"><div class="nm">' + esc(s.name) + ' <span class="tiny">' + esc(s.alias) + '</span></div>' +
+        '<div class="sub">' + chromeRowSub(row) + '</div>' +
+        (exists ? '<div class="tiny chrome-warn">已有保存内容；默认不勾选，勾选后会更新用户名 / 密码。</div>' : '') +
+        options + '</div></div>');
+    });
+    updateChromeImportApplyLabel();
+  }
+
+  async function handleChromeCsvFile(file) {
+    try {
+      if (file.size > 20 * 1024 * 1024) throw new Error('文件太大（上限 20 MB）');
+      const rows = parseChromeCsv(await file.text());
+      chromeImportModel = buildChromeImportModel(rows);
+      chromeImportError.textContent = '';
+      if (!chromeImportDialog.open) chromeImportDialog.showModal();
+      renderChromeImport();
+    } catch (err) {
+      alert('无法导入 Chrome CSV：' + (err && err.message ? err.message : err));
+    }
+  }
+
+  async function applyChromeImport() {
+    if (!chromeImportModel) return;
+    chromeImportError.textContent = '';
+    const picked = [];
+    chromeImportList.querySelectorAll('.chrome-row').forEach(el => {
+      const cb = el.querySelector('.chrome-check');
+      if (!cb || !cb.checked) return;
+      const idx = Number(el.dataset.chromeIdx);
+      const item = chromeImportModel.groups[idx];
+      if (!item) return;
+      const sel = el.querySelector('.chrome-pick');
+      const ri = sel ? Number(sel.value) : item.chosen;
+      const row = item.rows[ri] || item.rows[item.chosen] || item.rows[0];
+      if (row) picked.push({id:item.id, row});
+    });
+    if (!picked.length) {
+      chromeImportError.textContent = '还没有勾选要导入的账号。';
+      return;
+    }
+    const over = picked.filter(p => chromeHasExisting(p.id)).length;
+    if (over && !confirm('会更新 ' + over + ' 所已保存学校的用户名 / 密码。继续吗？')) return;
+    for (const p of picked) {
+      const old = entries[p.id] || {};
+      const row = p.row;
+      const next = Object.assign({}, old);
+      if (row.username) next.username = row.username;
+      if (row.password) next.password = row.password;
+      if (row.username && row.username.indexOf('@') > 0 && !String(old.email || '').trim()) next.email = row.username;
+      if (row.note && !String(old.notes || '').trim()) next.notes = row.note;
+      entries[p.id] = next;
+    }
+    await saveNow();
+    renderList();
+    updateAuthUI();
+    chromeImportDialog.close();
+    showToast('已导入 ' + picked.length + ' 条校方账号，并用主密码加密保存');
+  }
+
+  chromeCsvBtn.addEventListener('click', () => { chromeCsvFile.value = ''; chromeCsvFile.click(); });
+  chromeCsvFile.addEventListener('change', () => {
+    const f = chromeCsvFile.files && chromeCsvFile.files[0];
+    chromeCsvFile.value = '';
+    if (f) handleChromeCsvFile(f);
+  });
+  chromeImportCancel.addEventListener('click', () => chromeImportDialog.close());
+  chromeImportApply.addEventListener('click', applyChromeImport);
+  chromeImportDialog.addEventListener('close', () => {
+    chromeImportModel = null;
+    chromeImportList.innerHTML = '';
+    chromeImportError.textContent = '';
+  });
+  chromeImportList.addEventListener('change', (e) => {
+    const t = e.target;
+    if (t.classList.contains('chrome-pick')) {
+      const rowEl = t.closest('.chrome-row');
+      const idx = Number(rowEl.dataset.chromeIdx);
+      const item = chromeImportModel && chromeImportModel.groups[idx];
+      if (item) {
+        const sub = rowEl.querySelector('.sub');
+        const row = item.rows[Number(t.value)] || item.rows[0];
+        if (sub) sub.innerHTML = chromeRowSub(row);
+      }
+    }
+    updateChromeImportApplyLabel();
+  });
+
   /* automatic lock */
   function touch() { lastActivity = Date.now(); }
   ['pointerdown','keydown','input','scroll','touchstart'].forEach(ev => document.addEventListener(ev, touch, {passive:true}));
@@ -1357,7 +1632,7 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
     if (notice) notice.innerHTML = '<strong>Android 版：</strong>账号用主密码加密（AES-GCM），主密码不保存、不上传。点「打开登录」会在 App 内置浏览器打开；在 <strong>UC Application / Common App / King\'s Apply</strong> 试点学校，会尝试自动填入已保存的邮箱和密码（不会自动提交）。请核对地址栏域名；未解锁时不会填入。';
     const vue = navigator.userAgent.match(/Chrome\/([\d.]+)/);
     const footer = $('footer');
-    if (footer) footer.innerHTML = '<h3>安卓版说明</h3><p>本页已内置于 APK，可离线打开。数据只在本 App 的 WebView 存储里，与浏览器里的网页版保险箱互不相通 — 请用「导入备份」迁移，或重新填写。</p><p>只有 App 自己的内置浏览器（WebView，Chromium 内核）才会自动填。外部浏览器里仍只能复制粘贴。自动填试点：UC Application、Common App、King\'s Apply（KCL），只对白名单域名生效。</p>' + (vue ? '<p>内置浏览器内核：Chrome ' + esc(vue[1]) + '</p>' : '');
+    if (footer) footer.innerHTML = '<h3>安卓版说明</h3><p>本页已内置于 APK，可离线打开。数据只在本 App 的 WebView 存储里，与浏览器里的网页版保险箱互不相通 — 请用「导入备份」迁移，或重新填写。</p><p>只有 App 自己的内置浏览器（WebView，Chromium 内核）才会自动填。外部浏览器里仍只能复制粘贴。自动填试点：UC Application、Common App、King\'s Apply（KCL），只对白名单域名生效。</p><p>App 不会捕获 / 自动保存你在登录页手动输入的账号；要保存请回卡片填写，或用「导入 Chrome 密码 CSV」。</p>' + (vue ? '<p>内置浏览器内核：Chrome ' + esc(vue[1]) + '</p>' : '');
   }
   blob = loadStored();
   renderList();

@@ -12,10 +12,11 @@
 
 ## Android APK 版（HarmonyOS 7 / 卓易通）
 
-最新 **1.1.0**（2026-12-25）：
+最新 **1.2.0**（2026-12-25）：
 
-- 文件：`ApplyVault-Android-1.1.0.apk`（根目录） · **在线下载**：https://jeremywang01.github.io/apply-vault/ApplyVault-Android-1.1.0.apk
+- 文件：`ApplyVault-Android-1.2.0.apk`（根目录） · **在线下载**：https://jeremywang01.github.io/apply-vault/ApplyVault-Android-1.2.0.apk
 - 沿用本页 34 个入口和同一套加密；**内置浏览器**打开登录页，对 **UC Application / Common App / King's Apply (KCL)** 试点自动填「邮箱 + 密码」（不会自动提交）
+- **新增 Chrome 密码 CSV 导入**：支持从 Chrome / Google Password Manager 导出的 `Chrome Passwords.csv`，`username` 会写入「用户名」；按 34 个申请入口域名匹配，已有内容默认不勾选。直接登录不会自动保存到本 App（见 `android/README.md`）
 - **新增面对面扫码分享**：3 步二维码 + 8 位安全码，ECDH P-256 + HKDF-SHA256 + AES-256-GCM，全程本地、不经服务器
 - 34 个登录入口已全量测试，修好了 College Board / UCLA / UNC / UVA / UCL 五个链接（详见 `android/LOGIN-TEST.md`）
 - 安装：传到手机 → 卓易通 → 我的 → 文件互传 → 选择 APK

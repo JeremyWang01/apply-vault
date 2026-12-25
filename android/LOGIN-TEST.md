@@ -8,7 +8,7 @@
 ## 结论
 
 - **34/34 个入口最终都能打开显示内容**；其中修复了 5 个失效/被拦的入口（见下）。
-- 约 13 个入口一打开就是「邮箱/用户名 + 密码」直接可见的登录表单；另 4 个是分两步的（UC Application 的 Sign in 弹层、UCLA、UCL、College Board 的邮箱第一步）；其余 17 个是官方入口页/说明页，要继续在页内点 Apply / Sign In / My Status 等。
+- 13 个入口一打开就是「邮箱/用户名 + 密码」直接可见的登录表单；4 个是 DOM 里有密码框但先要点弹层/登录方式：UC Application（Sign in 弹层）、UCLA、UCL、PolyU；College Board 先到 Okta 的邮箱第一步；其余 16 个是官方入口页/说明页，要继续在页内点 Apply / Sign In / My Status 等。
 - 7 个页面较特别：HKUST、CityU、PolyU 在 30 秒内 `load` 事件没有 complete（页面有长期资源连接），但**内容已可见**；UVA 先过 Cloudflare 验证（约 22 秒）后才显示官方招生页。
 - LSE 本来就没有 Applicant Portal（走 UCAS Hub，已知）；UVA 的 MyUVA 链接只在申请后的邮件里。这两个不是「打不开」。
 
@@ -38,7 +38,7 @@
 | 8 | 香港科技大学 HKUST | ⚠️ 入口页 | Apply Now | HKUST Undergraduate Admissions；有 LOGIN。30 秒内 load complete 未触发，但内容正常显示 |
 | 9 | 香港中文大学 CUHK | 🔎 入口页 | Overview - CUHK Undergraduate Admissions；有 APPLY NOW |
 | 10 | 香港城市大学 CityU | ⚠️ 入口页 | CityUHK Undergraduate Admissions: Home；可见 Non-local Applicants (Direct) 等。30 秒内 load complete 未触发但内容正常 |
-| 11 | 香港理工大学 PolyU | ⚠️ 入口页 | PolyU eAdmission；截图可见 Sign Me Up / Login / JUPAS Login 三个按钮；load 慢。系统提示要用 Chrome（内置浏览器 UA 已按 Chrome 处理） |
+| 11 | 香港理工大学 PolyU | ⚠️ 登录按钮 | PolyU eAdmission；截图可见 Sign Me Up / Login / JUPAS Login 三个按钮；DOM 有 2 个隐藏密码控件，点 Login 后出现；load 慢。系统提示要用 Chrome（内置浏览器 UA 已按 Chrome 处理） |
 | 12 | UC Berkeley | ✅ 直接登录 | Login；LOGIN |
 | 13 | UCLA | ✅ 登录页 | UCLA myApplication Status；文字：fall/winter 2027 applicants login below；2 个密码控件在 DOM（当前不直接可见） |
 | 14 | UC San Diego | ✅ 直接登录 | Login；密码框可见 |

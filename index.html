@@ -203,7 +203,8 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
   </form>
   <div class="hintbox">
     <button type="button" class="linkbtn" id="forgotBtn">忘记主密码？</button>
-    <p id="forgotMsg" hidden style="margin:8px 0 0;font-size:12px">没有后门：主密码不会上传，也无法找回。只能点「清空本机数据」后重新开始——已保存的账号会丢失。</p>
+    <p id="forgotMsg" hidden style="margin:8px 0 0;font-size:12px">没有后门：主密码不会上传，也无法找回。只能清空本机保险箱后重新开始——已保存的账号会丢失。</p>
+    <button type="button" class="btn danger" id="resetVaultBtn" hidden style="margin-top:8px">清空本机数据并重设主密码</button>
   </div>
 </dialog>
 
@@ -556,6 +557,7 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
     $('#unlockPass').value = '';
     $('#unlockError').textContent = '';
     $('#forgotMsg').hidden = true;
+    $('#resetVaultBtn').hidden = true;
     unlockDialog.showModal();
     setTimeout(() => $('#unlockPass').focus(), 30);
   }
@@ -621,7 +623,21 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
   $('#setupCancel').addEventListener('click', () => setupDialog.close());
   $('#unlockCancel').addEventListener('click', () => unlockDialog.close());
   $('#changeCancel').addEventListener('click', () => changeDialog.close());
-  $('#forgotBtn').addEventListener('click', () => { $('#forgotMsg').hidden = !$('#forgotMsg').hidden; });
+  $('#forgotBtn').addEventListener('click', () => {
+    const shown = !$('#forgotMsg').hidden;
+    $('#forgotMsg').hidden = shown;
+    $('#resetVaultBtn').hidden = shown;
+  });
+  $('#resetVaultBtn').addEventListener('click', () => {
+    if (!confirm('清空本机保险箱并重设主密码？所有已保存账号会删除，无法恢复。')) return;
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    blob = null; vaultKey = null; vaultSalt = null; entries = {}; unlocked = false;
+    unlockDialog.close();
+    renderList();
+    updateAuthUI();
+    openSetup();
+    showToast('已清空本机数据，请设置新的主密码');
+  });
 
   $('#setupForm').addEventListener('submit', async (e) => {
     e.preventDefault();

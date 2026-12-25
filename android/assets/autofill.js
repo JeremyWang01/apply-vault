@@ -753,11 +753,16 @@
   function drive(rt) {
     if (rt.stopped) return;
     var now = Date.now();
+    var loading = document.readyState === 'loading';
     if (now - rt.started > MAX_RUN_MS) { stopRun(rt); report(rt, 'notfound', ''); return; }
     // Some portals (PolyU, CityU) keep the HTML parser in "loading" because
     // an image/stream never ends even though the visible page is usable. Use
     // the normal readiness signal, then a fallback after 3.5 seconds.
     if (!rt.readyAt && (document.readyState !== 'loading' || now - rt.started > 3500)) rt.readyAt = now;
+    // readyAt (with its 3.5s fallback) is only permission to try an entry link.
+    // "The page has settled" must use the real readyState, otherwise a slow
+    // portal gets a premature "not found" while its HTML is still loading.
+    if (!loading && !rt.settledAt) rt.settledAt = now;
 
     if (rt.success) {
       var stable = finishStability(rt);
@@ -794,7 +799,15 @@
       });
       if (!blockingFields && rt.readyAt && now - rt.readyAt > 350 &&
           now - rt.emptySince > 900) maybeOpenEntry(rt);
-      if (now - rt.started > 18000 && !rt.notfoundReported && !rt.entryBlocked) {
+      var recentOpen = rt.autoOpenAt && now - rt.autoOpenAt < 8000;
+      if (loading) {
+        if (now - rt.started > 6000 && !rt.loadingReported) {
+          rt.loadingReported = true;
+          report(rt, 'loading', '');
+        }
+      } else if (now - rt.started > 18000 && rt.settledAt &&
+                 now - rt.settledAt > 8000 && !rt.notfoundReported &&
+                 !rt.entryBlocked && !recentOpen) {
         rt.notfoundReported = true;
         report(rt, 'notfound', '');
       }
@@ -822,7 +835,9 @@
     var rt = {payload: payload, token: payload.token || '', started: Date.now(), lastReport: '',
       success: false, filled: null, stableAt: 0, autoOpened: false, emptySince: 0,
       autoOpenAt: 0, autoOpenCount: 0, readyAt: document.readyState === 'loading' ? 0 : Date.now(),
-      notfoundReported: false, userInteracted: !!window.__avUserInteracted, stopped: false};
+      settledAt: document.readyState === 'loading' ? 0 : Date.now(),
+      loadingReported: false, notfoundReported: false,
+      userInteracted: !!window.__avUserInteracted, stopped: false};
     window.__avRuntime = rt;
     window.__avFillState = {state: 'searching', detail: '', at: Date.now(), token: rt.token};
     // Use a plain timer wrapper rather than a named function to keep the

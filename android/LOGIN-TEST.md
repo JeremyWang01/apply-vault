@@ -5,7 +5,9 @@
 
 ## v1.3.0 通用自动填实测（最终，2026-12-25）
 
-环境：Android 14 模拟器（arm64）+ Android System WebView 113.0.5672.136，最终 1.3.0 代码（versionCode 4）。34 所学校各用独立假账号（`avuser-<id>` / `av-<id>@example.com` / `AvPass-<id>-2027` / `AV-<id>-123`）。每校都从 App 的「打开登录」进入；用 WebView DevTools 看 `window.__avFillState`，并读输入框实际值确认填进去了什么。**没有提交任何学校登录表单，也没有使用真实账号。** 默认等 30 秒；PolyU/CityU/CUHK 的长加载另留更长时间。
+> 1.3.1 只修正「页面还在加载就说没找到登录框」的提示时机，识别规则和下方 34 校结果不变；33 个 Chrome 回归用例通过。
+
+环境：Android 14 模拟器（arm64）+ Android System WebView 113.0.5672.136，最终 1.3.0 代码（1.3.1 的识别器相同）。34 所学校各用独立假账号（`avuser-<id>` / `av-<id>@example.com` / `AvPass-<id>-2027` / `AV-<id>-123`）。每校都从 App 的「打开登录」进入；用 WebView DevTools 看 `window.__avFillState`，并读输入框实际值确认填进去了什么。**没有提交任何学校登录表单，也没有使用真实账号。** 默认等 30 秒；PolyU/CityU/CUHK 的长加载另留更长时间。
 
 **最终结果（24 个填到，8 个入口页/不可用，1 个只填第一步，1 个等用户选登录方式）：**
 

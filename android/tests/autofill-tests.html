@@ -154,6 +154,17 @@
       window.__infoClicks = 0;
       h.innerHTML = '<main><button type="button" onclick="window.__infoClicks++">About your University Login</button><button type="button" onclick="window.__infoClicks++">Set up your University Login</button><button type="button" onclick="window.__infoClicks++">Login help</button></main>';
     }, wait: 1200, check: function (r) { return window.__infoClicks === 0 && r.state !== 'blocked' && r.state !== 'step'; }},
+    {name: 'slow-loading page is not declared notfound before ready', setup: function (h) {
+      window.__readyOwnDesc = Object.getOwnPropertyDescriptor(document, 'readyState');
+      window.__testReady = 'loading';
+      Object.defineProperty(document, 'readyState', {configurable: true, get: function () { return window.__testReady; }});
+      h.innerHTML = '<main><p>Loading…</p></main>';
+    }, wait: 19000, check: function (r) { return r.state === 'loading' && r.detail === ''; },
+      after: function () {
+        window.__testReady = 'complete';
+        if (window.__readyOwnDesc) Object.defineProperty(document, 'readyState', window.__readyOwnDesc);
+        else delete document.readyState;
+      }},
     {name: 'shadow DOM login', setup: function (h) {
       var shost = document.createElement('div'); h.appendChild(shost);
       var sr = shost.attachShadow({mode: 'open'});

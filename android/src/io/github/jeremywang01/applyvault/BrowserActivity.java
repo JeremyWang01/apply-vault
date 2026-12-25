@@ -552,8 +552,10 @@ public class BrowserActivity extends Activity {
                         String d = safe(detail);
                         if (d.length() > 42) d = d.substring(0, 42) + "…";
                         setStatus("已发现登录入口「" + d + "」，正在前往并识别表单…", COLOR_NORMAL);
+                    } else if ("loading".equals(state)) {
+                        setStatus("页面还在加载，暂时看不到登录框；加载完成后会继续识别。也可以点页面上的 Sign in / Login，或稍后点「重填」。", COLOR_NORMAL);
                     } else if ("notfound".equals(state)) {
-                        setStatus("这一页还没找到登录框。如果这是入口/说明页，请点页内的 Sign in / Login / My Status；出现登录表单后会自动再识别。也可以点「重填」或右上角 ↗。", COLOR_WARN);
+                        setStatus("页面已加载，但这一页没有可识别的登录框。如果这是入口/说明页，请点页内的 Sign in / Login / My Status；出现登录表单后仍会自动识别。也可以点「重填」或右上角 ↗。", COLOR_WARN);
                     }
                 }
             });

@@ -1,12 +1,12 @@
 # 申请账号保险箱 · Android APK 版
 
-**版本 1.3.0** · 文件 `ApplyVault-Android-1.3.0.apk` · 165,524 字节
-SHA-256：`6b5592347d62fb0639571c603331f16a4ff58693c62360eab57c69c03056e4e6`
+**版本 1.3.1** · 文件 `ApplyVault-Android-1.3.1.apk` · 165,524 字节
+SHA-256：`060d8f0334a6eb4cc30191a94a26979e45d0aa766f0bed2d913ed7195666c0f2`
 
-**手机直接下载**：https://jeremywang01.github.io/apply-vault/ApplyVault-Android-1.3.0.apk
+**手机直接下载**：https://jeremywang01.github.io/apply-vault/ApplyVault-Android-1.3.1.apk
 
 - 包名：`io.github.jeremywang01.applyvault`
-- 最低 Android 8.0（API 26），targetSdk 34，versionCode 4
+- 最低 Android 8.0（API 26），targetSdk 34，versionCode 5
 - 面向 **HarmonyOS 7 的卓易通**（通过安装本地 APK 使用）
 - **测试环境**：Android 14 模拟器 + Android System WebView **113.0.5672.136**。**尚未在 HarmonyOS 7 真机的卓易通里实测**（我这里没有真机）；如页面打不开、WebView 太旧或字体/键盘异常，把截图或「设置 → 关于」的内核版本发我。
 
@@ -15,7 +15,7 @@ SHA-256：`6b5592347d62fb0639571c603331f16a4ff58693c62360eab57c69c03056e4e6`
 
 ## 一、装到手机
 
-1. 把 `ApplyVault-Android-1.3.0.apk` 传到手机（华为分享、USB、微信文件均可）。
+1. 把 `ApplyVault-Android-1.3.1.apk` 传到手机（华为分享、USB、微信文件均可）。
 2. 打开 **卓易通** → **我的** → **文件互传**（部分版本叫“安装本地 APK”）→ 允许文件权限 → 选中这个 APK → 安装。
    - 如果从文件管理器点 APK，没有直接安装，就选「用卓易通打开」。
    - 系统会提示“未知来源 / 未通过应用市场”；这是本地自签名 APK 的正常提示。只要是从这里拿到的文件就装。
@@ -33,17 +33,18 @@ SHA-256：`6b5592347d62fb0639571c603331f16a4ff58693c62360eab57c69c03056e4e6`
 
 换手机也同理：导出 → 用同一主密码导入。
 
-## 二、版本更新（1.2.0 → 1.3.0）
+## 二、版本更新（1.2.0 → 1.3.1）
 
 | 项目 | 内容 |
 |---|---|
+| **1.3.1 等待修正** | 页面还在 `loading` 时不再说「没找到登录框」。6 秒后显示「页面还在加载，继续识别」；文档真正结束加载并稳定 8 秒后才提示没找到。自动填仍会持续观察（最多 10 分钟） |
 | **全部 34 个入口都接入通用自动填** | 不再为三所试点写死 field selector。每所学校打开登录页后，都走同一套语义识别（标签、ARIA、autocomplete、表单上下文），见下节 |
 | **改版后仍能找** | 不写 XPath/CSS selector，不靠固定 `id`/`name`。可处理显示密码把 `type` 从 password 改成 text、UC 的 `autocomplete="new-password"`、标签「Email」配 `autocomplete="username"` 等冲突 |
 | **登录入口** | 入口页没有登录框时，会点一个明确的 Sign in / Log in / Application Portal Login / My Status 入口（只跟随同一允许域名）；不点 Register / Apply Now / 提交按钮。多个「选择登录方式」（如 UCL 的三种身份）时不替你选 |
 | **晚加载 / 弹层** | MutationObserver + 定时复查；CityU、PolyU 的 `load` 事件不完成的问题已处理（PolyU 实测约 55 秒加载完后自动进入并填好） |
 | **补充登录信息** | 每条记录新增可选「字段名 = 值」，用于 City of Birth、HKID 等非用户名/密码问题；见中部说明 |
 | **修复** | HKU 只填密码没填用户名；College Board 把邮箱步骤填成用户名；CityU / PolyU 没注入；UC 登录密码被 `new-password` 标记挡住；UCL 新走 Azure B2C 域名 |
-| **参考与测试** | [AUTOFILL.md](AUTOFILL.md) 列出参考的 Chromium/Firefox/Bitwarden/KeePassXC 做法；[tests/README.md](tests/README.md) 是 32 个可重跑浏览器用例，[LOGIN-TEST.md](LOGIN-TEST.md) 是逐校实测 |
+| **参考与测试** | [AUTOFILL.md](AUTOFILL.md) 列出参考的 Chromium/Firefox/Bitwarden/KeePassXC 做法；[tests/README.md](tests/README.md) 是 33 个可重跑浏览器用例，[LOGIN-TEST.md](LOGIN-TEST.md) 是逐校实测 |
 | **之前的 1.2.0 功能** | Chrome 密码 CSV 导入、面对面扫码分享都保留 |
 
 ### 自动填怎么用
@@ -93,7 +94,7 @@ Chrome / Google Password Manager（以及 Edge 等同类格式）导出的 CSV �
    - 导入完成后建议把这条明文 CSV 从手机删除（Chrome 导出的是未加密 CSV；App 只在本地读它，不上传）。
 5. 源码 / 导入逻辑：`assets/index.html` 里 `parseChromeCsv` / `buildChromeImportModel`；不会联网。
 
-**注意：** 本功能从 Android APK 1.2.0 起提供（1.3.0 也保留）；网页版 PWA 尚未加这个按钮。Chrome 自己的密码管理器（手机 / 电脑）与这个 App 的保险箱是两套独立存储，互相不会自动同步；CSV 导入只是把 Chrome 的账号复制过来。
+**注意：** 本功能从 Android APK 1.2.0 起提供（1.3.1 也保留）；网页版 PWA 尚未加这个按钮。Chrome 自己的密码管理器（手机 / 电脑）与这个 App 的保险箱是两套独立存储，互相不会自动同步；CSV 导入只是把 Chrome 的账号复制过来。
 官方说明：https://support.google.com/chrome/answer/13068232
 
 ## 五、面对面扫码分享（1.1.0 新增）
@@ -143,8 +144,8 @@ Chrome / Google Password Manager（以及 Edge 等同类格式）导出的 CSV �
 | Android 14 模拟器安装、启动、34 个卡片 | ✅ |
 | **全量 34 个「打开登录」入口** | ✅ 最终 34/34 有内容；5 个链接已修（College Board / UCLA / UNC / UVA / UCL）。逐校结果见 `LOGIN-TEST.md` |
 | 1.1.0 最终全量复测 | ✅ 34/34 loaded，0 suspicious，0 challenge（UVA 等 Cloudflare 约 22 秒后通过） |
-| **v1.3.0 通用字段识别回归** | ✅ 32/32 headless Chrome DOM 用例：改 id/class、去掉 id、ARIA/placeholder、Shadow DOM、同源 iframe、延迟插入、React 式重渲染清空后重填、两步登录、误导 aria-label、多个登录方式、注册/OTP/搜索等反例 |
-| **v1.3.0 34 入口自动填** | ✅ **24** 个已填邮箱/用户名/申请号 + 密码；**1** 个 College Board 先填邮箱第一步；**1** 个 UCL 停在你选登录方式；**7** 个入口页没有可识别登录入口；**1** 个 UCAS 实测时站点维护。逐校明细见 `LOGIN-TEST.md` |
+| **v1.3.x 通用字段识别回归** | ✅ 33/33 headless Chrome DOM 用例：改 id/class、去掉 id、ARIA/placeholder、Shadow DOM、同源 iframe、延迟插入、React 式重渲染清空后重填、两步登录、误导 aria-label、多个登录方式、注册/OTP/搜索等反例 |
+| **v1.3.x 34 入口自动填** | ✅ **24** 个已填邮箱/用户名/申请号 + 密码；**1** 个 College Board 先填邮箱第一步；**1** 个 UCL 停在你选登录方式；**7** 个入口页没有可识别登录入口；**1** 个 UCAS 实测时站点维护。逐校明细见 `LOGIN-TEST.md` |
 | **Chrome CSV 导入（1.2.0）** | ✅ 含引号 / 换行的 5 列 CSV 可解析；匹配 4 所学校、忽略 1 条 Google；username 写入用户名、邮箱自动推断、note 写入备注；已有学校默认不勾，勾选后经确认才覆盖；在 headless Chrome 和 Android 14 WebView 113 均通过 |
 | 设置主密码 → 保存假账号 → localStorage 无明文 | ✅（只有 salt/iv/ct） |
 | UC Application 登录页（含自动点出 Sign in 弹层）自动填 | ✅ 字段值匹配，页面内可见 |
@@ -169,16 +170,16 @@ Chrome / Google Password Manager（以及 Edge 等同类格式）导出的 CSV �
 - `src/io/github/jeremywang01/applyvault/BrowserActivity.java`：内置浏览器、地址栏、白名单、自动填注入、重填、↗ 系统浏览器。
 - `assets/index.html`：网页版页面 + Android 适配（识别 `window.AndroidVault`）；含二维码分享状态机、Chrome CSV 导入。
 - `assets/autofill.js`：通用语义字段识别（autocomplete、label/ARIA、上下文打分、配对）、MutationObserver、两步登录、登录入口跳转；不包含按学校写的元素 selector。设计与出处见 [AUTOFILL.md](AUTOFILL.md)。
-- `tests/autofill-tests.html` + `tests/run-tests.sh`：真实 headless Chrome DOM 的 32 个回归场景（改 id/class、Shadow DOM、iframe、动态插入、反例、重试等）。
+- `tests/autofill-tests.html` + `tests/run-tests.sh`：真实 headless Chrome DOM 的 33 个回归场景（改 id/class、Shadow DOM、iframe、动态插入、反例、重试等）。
 - `assets/qrcode.js`（qrcode-generator，MIT）+ `assets/jsQR.js`（jsQR，Apache-2.0）：本地 QR 生成/解码；无网络依赖。
 - `res/xml/network_security_config.xml` + `res/raw/sectigo_public_server_auth_root_r46.pem` + `res/raw/sectigo_public_server_auth_ca_ov_r36.pem`：Sectigo 公共 CA（KCL / UCL evision）。
 - 构建（不需要 Gradle）：
   ```bash
   cd android
-  ./build.sh release   # 生成 dist/ApplyVault-1.3.0.apk
+  ./build.sh release   # 生成 dist/ApplyVault-1.3.1.apk
   ./build.sh debug     # 生成带 android:debuggable 的调试包
   ```
   需要 `ANDROID_HOME`、build-tools 36、platform android-34、JDK；`javac` 以 `-source 8 -target 8` 编译。
 - 签名密钥：`keystore/applyvault-release.jks`（密码在 `keystore/applyvault-release.pass`，权限 600）。**不要把 keystore 和密码放到公开仓库/聊天里。**
 - 签名证书 SHA-256：`3C:89:99:36:64:51:79:8B:4A:92:A2:B9:FC:8B:55:0E:BC:4F:68:C0:41:C3:75:A7:20:8C:0F:8A:B3:CA:D7:BE`
-- APK SHA-256：见本文件开头（`android/dist` 与根目录 `ApplyVault-Android-1.3.0.apk` 相同）。
+- APK SHA-256：见本文件开头（`android/dist` 与根目录 `ApplyVault-Android-1.3.1.apk` 相同）。

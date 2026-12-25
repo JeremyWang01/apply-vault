@@ -26,6 +26,7 @@ Chromium 还可以用服务器端字段预测；Firefox 的注册/新密码识�
 7. **不自动登录**：只填值，从不提交凭据。没有可见登录框时，才尝试语义明确的 Sign in / Log in / Application Portal Login / My Status 导航入口（排除注册、申请新账号、重置密码等），并用 sessionStorage 限制次数、防循环；UC Application 的 Sign in 弹层、UCLA 的 Application Portal Login 和 HKUST/PolyU 的 Login 链接属于这种入口。入口的可见文字优先于 `aria-label`（UF 的 VISIT & EVENTS 链接错标为 Check Status Link）。如果同一主内容区有多个**不同去处**的登录方式，就停下让用户选：UCL 的 Staff / UCAS and DfE / Clearing 三个按钮就是这种页面；Edinburgh 两个文字不同但 href 相同的入口会去重后自动走。点击没反应（晚绑定的 onClick）会在冷却后重试，仍最多 3 次。用户一有真实操作就不再自动点入口。
 8. **域名边界**：只有该学校的 HTTPS 允许域名（含审计中确认的登录 SSO 主机）才注入。自动填的域名名单与 Chrome CSV 导入的 `CHROME_DOMAINS` 分开；名单不放 `okta.com` 之类的共享厂商域名。
 9. **补充登录信息**：保险箱记录新增可选“字段名 = 值”列表，用来填 City of Birth、HKID 等既不是用户名也不是密码的字段。按标签匹配，不按学校写死字段位置。旧记录不用迁移；分享二维码也会带上这部分。
+10. **慢加载不误报**：`document.readyState === "loading"` 时，6 秒后只提示「页面还在加载，继续识别」，不报「没找到登录框」。只有文档真正结束加载并稳定 8 秒后，才会给出 notfound 提示；页面出现登录表单后仍会继续自动识别（脚本最多观察 10 分钟）。
 
 ## 不保证的部分
 

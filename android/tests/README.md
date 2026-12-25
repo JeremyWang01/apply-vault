@@ -19,7 +19,8 @@ password-only steps, frameworks clearing a field once, no-overwrite, signup/rese
 negatives, ambiguous forms, show-password `type=text`, HKU's blur-to-uppercase behaviour, the
 UC Application `autocomplete="new-password"` quirk, UCL's B2C `name@company.com` email placeholder,
 late-bound Sign in handlers after a retry cooldown, multiple login-method choices not being guessed,
-and the UCLA-shaped Application ID + City of Birth form.
+the UCLA-shaped Application ID + City of Birth form, and a still-loading document not being reported
+as "not found".
 
 These fixtures are deliberately about semantic signals. A form whose inputs have no label,
 placeholder, ARIA name, autocomplete attribute, nearby label text, or login context is supposed to

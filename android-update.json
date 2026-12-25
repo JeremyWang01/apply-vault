@@ -1,0 +1,13 @@
+{
+  "versionCode": 6,
+  "versionName": "1.4.0",
+  "apkUrl": "https://github.com/JeremyWang01/apply-vault/releases/download/v1.4.0/ApplyVault-Android-1.4.0.apk",
+  "sha256": "eb446aefffb5a3bbc7df7f96d3465f26b18b88bf0a02959ddde87ebbfa8ef271",
+  "size": 177812,
+  "notes": [
+    "新增应用内检查更新：启动后最多每天自动检查一次，右上角也有「检查更新」按钮。",
+    "从 GitHub Releases 下载 APK，校验 SHA-256、包名、versionCode 和开发者签名后，交给系统安装器确认。",
+    "不会静默安装；Android 首次会要求允许安装未知应用。",
+    "包含 1.3.1 的慢加载提示修正。"
+  ]
+}

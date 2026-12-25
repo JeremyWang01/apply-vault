@@ -142,6 +142,7 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
   </div>
   <div class="topactions">
     <button id="installBtn" class="mini" hidden>安装到手机</button>
+    <button id="updateBtn" class="mini" hidden>检查更新</button>
     <span id="statusText" class="pill">未设置主密码</span>
     <button id="authBtn" class="btn-auth">设置主密码</button>
   </div>
@@ -370,6 +371,7 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
   const statusText = $('#statusText');
   const authBtn = $('#authBtn');
   const installBtn = $('#installBtn');
+  const updateBtn = $('#updateBtn');
   const vaultPanel = $('#vaultPanel');
   const savedInfo = $('#savedInfo');
   const resultCount = $('#resultCount');
@@ -1678,6 +1680,12 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
 
   /* boot */
   if (window.AndroidVault) {
+    if (window.AndroidVault.checkUpdate) {
+      updateBtn.hidden = false;
+      updateBtn.addEventListener('click', () => {
+        try { window.AndroidVault.checkUpdate(); } catch (err) { showToast('无法检查更新'); }
+      });
+    }
     const lead = $('.lead');
     if (lead) lead.textContent = '点开学校卡片就能看到登录链接。解锁后可保存 / 更新用户名、邮箱、密码、申请号和补充登录信息。数据只留在这台设备上。';
     const notice = $('.notice');

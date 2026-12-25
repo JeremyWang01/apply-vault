@@ -1,12 +1,12 @@
 # 申请账号保险箱 · Android APK 版
 
-**版本 1.3.1** · 文件 `ApplyVault-Android-1.3.1.apk` · 165,524 字节
-SHA-256：`060d8f0334a6eb4cc30191a94a26979e45d0aa766f0bed2d913ed7195666c0f2`
+**版本 1.4.0** · 文件 `ApplyVault-Android-1.4.0.apk` · 177,812 字节
+SHA-256：`eb446aefffb5a3bbc7df7f96d3465f26b18b88bf0a02959ddde87ebbfa8ef271`
 
-**手机直接下载**：https://jeremywang01.github.io/apply-vault/ApplyVault-Android-1.3.1.apk
+**手机直接下载**：https://jeremywang01.github.io/apply-vault/ApplyVault-Android-1.4.0.apk
 
 - 包名：`io.github.jeremywang01.applyvault`
-- 最低 Android 8.0（API 26），targetSdk 34，versionCode 5
+- 最低 Android 8.0（API 26），targetSdk 34，versionCode 6
 - 面向 **HarmonyOS 7 的卓易通**（通过安装本地 APK 使用）
 - **测试环境**：Android 14 模拟器 + Android System WebView **113.0.5672.136**。**尚未在 HarmonyOS 7 真机的卓易通里实测**（我这里没有真机）；如页面打不开、WebView 太旧或字体/键盘异常，把截图或「设置 → 关于」的内核版本发我。
 
@@ -15,7 +15,7 @@ SHA-256：`060d8f0334a6eb4cc30191a94a26979e45d0aa766f0bed2d913ed7195666c0f2`
 
 ## 一、装到手机
 
-1. 把 `ApplyVault-Android-1.3.1.apk` 传到手机（华为分享、USB、微信文件均可）。
+1. 把 `ApplyVault-Android-1.4.0.apk` 传到手机（华为分享、USB、微信文件均可）。
 2. 打开 **卓易通** → **我的** → **文件互传**（部分版本叫“安装本地 APK”）→ 允许文件权限 → 选中这个 APK → 安装。
    - 如果从文件管理器点 APK，没有直接安装，就选「用卓易通打开」。
    - 系统会提示“未知来源 / 未通过应用市场”；这是本地自签名 APK 的正常提示。只要是从这里拿到的文件就装。
@@ -33,10 +33,11 @@ SHA-256：`060d8f0334a6eb4cc30191a94a26979e45d0aa766f0bed2d913ed7195666c0f2`
 
 换手机也同理：导出 → 用同一主密码导入。
 
-## 二、版本更新（1.2.0 → 1.3.1）
+## 二、版本更新（1.2.0 → 1.4.0）
 
 | 项目 | 内容 |
 |---|---|
+| **应用内 OTA（1.4.0 新增）** | 顶部「检查更新」或启动后（距上次成功检查满 24 小时）读取 GitHub Releases 的 `android-update.json`。下载 APK 校验 SHA-256、包名、versionCode 和同签名后，交给系统安装器确认；不会静默安装。发布方式与安全边界见 [OTA.md](OTA.md) |
 | **1.3.1 等待修正** | 页面还在 `loading` 时不再说「没找到登录框」。6 秒后显示「页面还在加载，继续识别」；文档真正结束加载并稳定 8 秒后才提示没找到。自动填仍会持续观察（最多 10 分钟） |
 | **全部 34 个入口都接入通用自动填** | 不再为三所试点写死 field selector。每所学校打开登录页后，都走同一套语义识别（标签、ARIA、autocomplete、表单上下文），见下节 |
 | **改版后仍能找** | 不写 XPath/CSS selector，不靠固定 `id`/`name`。可处理显示密码把 `type` 从 password 改成 text、UC 的 `autocomplete="new-password"`、标签「Email」配 `autocomplete="username"` 等冲突 |
@@ -71,6 +72,12 @@ SHA-256：`060d8f0334a6eb4cc30191a94a26979e45d0aa766f0bed2d913ed7195666c0f2`
 
 **直接登录会自动保存吗？** 不会。自动填不会捕获你新输入的账号，也不会写回保险箱；要保存请回卡片手动填，或用 Chrome CSV。在系统 Chrome 里登录，本 App 更读不到那些输入。Chrome 自己的「保存密码」是另一套独立存储。
 
+### 应用内更新（1.4.0 新增）
+
+右上角有 **检查更新**。App 启动约 2 秒后也会自动检查，但最多每天一次；没有新版不打扰。发现新版后可看更新说明、点「下载并安装」、看进度或取消。下载后会校验 SHA-256、包名、versionCode 和**当前 App 的签名证书**；通过后才把文件交给 Android 系统安装器。第一次需要在系统设置里允许「安装未知应用」，最后一步的系统确认无法省略。**不会静默安装。**
+
+从 GitHub Releases 的 latest 资产读取 `android-update.json`，再下载同仓库的 APK。1.3.1 及更早版本没有这段代码（需手动装一次 1.4.0）。流程、校验和后续版本发布步骤见 [OTA.md](OTA.md)。
+
 ### 域名与隐私
 
 - 只有当前主机属于该学校的允许域名（如 `*.hku.hk`、`*.ust.hk`、`*.ucl.ac.uk`；UCL 登录跳转的 `uclb2cprod.b2clogin.com` 也是逐校确认后单独加的）才注入。UCL 的 B2C 域名只对 UCL 生效。
@@ -94,7 +101,7 @@ Chrome / Google Password Manager（以及 Edge 等同类格式）导出的 CSV �
    - 导入完成后建议把这条明文 CSV 从手机删除（Chrome 导出的是未加密 CSV；App 只在本地读它，不上传）。
 5. 源码 / 导入逻辑：`assets/index.html` 里 `parseChromeCsv` / `buildChromeImportModel`；不会联网。
 
-**注意：** 本功能从 Android APK 1.2.0 起提供（1.3.1 也保留）；网页版 PWA 尚未加这个按钮。Chrome 自己的密码管理器（手机 / 电脑）与这个 App 的保险箱是两套独立存储，互相不会自动同步；CSV 导入只是把 Chrome 的账号复制过来。
+**注意：** 本功能从 Android APK 1.2.0 起提供（1.4.0 也保留）；网页版 PWA 尚未加这个按钮。Chrome 自己的密码管理器（手机 / 电脑）与这个 App 的保险箱是两套独立存储，互相不会自动同步；CSV 导入只是把 Chrome 的账号复制过来。
 官方说明：https://support.google.com/chrome/answer/13068232
 
 ## 五、面对面扫码分享（1.1.0 新增）
@@ -171,15 +178,17 @@ Chrome / Google Password Manager（以及 Edge 等同类格式）导出的 CSV �
 - `assets/index.html`：网页版页面 + Android 适配（识别 `window.AndroidVault`）；含二维码分享状态机、Chrome CSV 导入。
 - `assets/autofill.js`：通用语义字段识别（autocomplete、label/ARIA、上下文打分、配对）、MutationObserver、两步登录、登录入口跳转；不包含按学校写的元素 selector。设计与出处见 [AUTOFILL.md](AUTOFILL.md)。
 - `tests/autofill-tests.html` + `tests/run-tests.sh`：真实 headless Chrome DOM 的 33 个回归场景（改 id/class、Shadow DOM、iframe、动态插入、反例、重试等）。
+- `src/io/github/jeremywang01/applyvault/UpdateManager.java` + `UpdateFileProvider.java`：应用内 OTA（GitHub Releases 检查、下载、SHA-256/签名校验、系统安装器）；`OTA.md` 记录更新源、安全边界与发布方法。
+- `android-update.json`：根目录的当前版本更新清单（也是 GitHub Release 的 `android-update.json` 资产）。
 - `assets/qrcode.js`（qrcode-generator，MIT）+ `assets/jsQR.js`（jsQR，Apache-2.0）：本地 QR 生成/解码；无网络依赖。
 - `res/xml/network_security_config.xml` + `res/raw/sectigo_public_server_auth_root_r46.pem` + `res/raw/sectigo_public_server_auth_ca_ov_r36.pem`：Sectigo 公共 CA（KCL / UCL evision）。
 - 构建（不需要 Gradle）：
   ```bash
   cd android
-  ./build.sh release   # 生成 dist/ApplyVault-1.3.1.apk
+  ./build.sh release   # 生成 dist/ApplyVault-1.4.0.apk
   ./build.sh debug     # 生成带 android:debuggable 的调试包
   ```
   需要 `ANDROID_HOME`、build-tools 36、platform android-34、JDK；`javac` 以 `-source 8 -target 8` 编译。
 - 签名密钥：`keystore/applyvault-release.jks`（密码在 `keystore/applyvault-release.pass`，权限 600）。**不要把 keystore 和密码放到公开仓库/聊天里。**
 - 签名证书 SHA-256：`3C:89:99:36:64:51:79:8B:4A:92:A2:B9:FC:8B:55:0E:BC:4F:68:C0:41:C3:75:A7:20:8C:0F:8A:B3:CA:D7:BE`
-- APK SHA-256：见本文件开头（`android/dist` 与根目录 `ApplyVault-Android-1.3.1.apk` 相同）。
+- APK SHA-256：见本文件开头（`android/dist` 与根目录 `ApplyVault-Android-1.4.0.apk` 相同）。

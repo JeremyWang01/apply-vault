@@ -51,6 +51,7 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> filePathCallback;
     private String pendingExportJson;
     private PermissionRequest pendingPermissionRequest;
+    private UpdateManager updateManager;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -60,6 +61,8 @@ public class MainActivity extends Activity {
         configureWebView(webView);
         setContentView(webView);
         webView.loadUrl(START_URL);
+        updateManager = new UpdateManager(this);
+        updateManager.scheduleAutoCheck();
     }
 
     private void configureWebView(WebView wv) {
@@ -263,6 +266,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (updateManager != null && updateManager.onActivityResult(requestCode, resultCode, data)) return;
         if (requestCode == REQ_FILE_CHOOSER) {
             ValueCallback<Uri[]> callback = filePathCallback;
             filePathCallback = null;
@@ -311,6 +315,10 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (updateManager != null) {
+            updateManager.destroy();
+            updateManager = null;
+        }
         if (webView != null) {
             webView.destroy();
             webView = null;
@@ -408,6 +416,16 @@ public class MainActivity extends Activity {
                 @Override
                 public void run() {
                     Toast.makeText(MainActivity.this, msg, Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void checkUpdate() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (updateManager != null) updateManager.checkNow();
                 }
             });
         }

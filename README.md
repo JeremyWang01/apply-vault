@@ -10,6 +10,16 @@
 
 > 所有账号数据只存在**当前设备、当前浏览器**的 localStorage 里，用主密码加密（AES-256-GCM，PBKDF2-SHA256 210,000 次）。页面不联网、不上传。
 
+## Android APK 版（HarmonyOS 7 / 卓易通）
+
+另做了一个 Android APK（2026-12-25）：
+
+- 文件：`ApplyVault-Android-1.0.0.apk`（根目录） · **在线下载**：https://jeremywang01.github.io/apply-vault/ApplyVault-Android-1.0.0.apk
+- 沿用本页 34 个入口和同一套加密；**内置浏览器**打开登录页，对 **UC Application / Common App / King's Apply (KCL)** 试点自动填「邮箱 + 密码」（不会自动提交）
+- 安装：传到手机 → 卓易通 → 我的 → 文件互传 → 选择 APK
+- 完整说明 / 测试记录 / 安全边界：[`android/README.md`](android/README.md)
+- 旧网页版数据不会自动进 APK：在网页版「导出加密备份」→ 传 JSON 到手机 → APK 里「导入备份」→ 输入旧主密码
+
 ## 文件
 
 | 文件 | 作用 |

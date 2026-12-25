@@ -1,0 +1,884 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1b36">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="申请保险箱">
+<title>申请账号保险箱</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<style>
+:root{--bg:#f3f5f9;--card:#ffffff;--ink:#0f172a;--muted:#64748b;--line:#d9e1ec;--accent:#1d4ed8;--ok:#047857;--danger:#b91c1c;--shadow:0 1px 2px rgba(15,23,42,.05),0 8px 22px rgba(15,23,42,.05);--radius:16px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;line-height:1.55;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit}
+button{cursor:pointer}
+[hidden]{display:none !important}
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 18px;background:linear-gradient(125deg,#0a1325 0%,#13264d 55%,#0c3b5e 100%);color:#fff;box-shadow:0 2px 18px rgba(15,23,42,.25)}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.logo{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.13);display:grid;place-items:center;font-size:20px;flex:0 0 auto}
+.title{font-size:17px;font-weight:800;letter-spacing:.2px;white-space:nowrap}
+.sub{font-size:10.5px;opacity:.62;letter-spacing:.14em;text-transform:uppercase;margin-top:-3px}
+.topactions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.pill{font-size:12px;padding:5px 9px;border-radius:99px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);white-space:nowrap}
+.btn-auth{font-size:12px;font-weight:700;padding:7px 11px;border-radius:10px;border:1px solid rgba(255,255,255,.45);background:#fff;color:#0b1b36;white-space:nowrap}
+.btn-auth:hover{background:#e8f0ff}
+.mini{font-size:12px;padding:7px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.08);color:#fff}
+main{max-width:980px;margin:0 auto;padding:22px 16px 80px}
+.hero{padding:6px 2px 10px}
+.hero h1{font-size:clamp(24px,4.2vw,38px);line-height:1.18;margin:0 0 10px;letter-spacing:-.5px}
+.lead{margin:0 0 12px;color:#334155;font-size:15px;max-width:76ch}
+.notice{font-size:12.5px;color:#713f12;background:#fff8e6;border:1px solid #f2d48c;border-radius:12px;padding:10px 12px;line-height:1.55}
+.controls{margin:18px 0 10px;display:flex;flex-direction:column;gap:9px}
+.search{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:15px;outline:none}
+.search:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 1px 4px;-webkit-overflow-scrolling:touch}
+.tab{flex:0 0 auto;border:1px solid var(--line);background:#fff;padding:7px 12px;border-radius:99px;font-size:13px;color:#334155;font-weight:650}
+.tab.active{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+.rowbtns{display:flex;gap:8px;flex-wrap:wrap}
+.tiny{font-size:12px;color:var(--muted)}
+.small{font-size:12px}
+.group{margin:20px 0 0}
+.group h2{font-size:14px;margin:0 0 9px;letter-spacing:.02em;color:#1e293b;display:flex;align-items:center;gap:8px}
+.group h2 .line{height:1px;background:var(--line);flex:1}
+.count{font-size:11px;font-weight:600;color:#64748b;background:#e8edf5;border-radius:99px;padding:2px 8px;letter-spacing:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:0 0 9px;overflow:hidden;box-shadow:var(--shadow)}
+.card summary{list-style:none;display:flex;align-items:center;gap:10px;padding:12px 13px;cursor:pointer;user-select:none;min-height:54px}
+.card summary::-webkit-details-marker{display:none}
+.chev{width:16px;color:#94a3b8;font-size:17px;flex:0 0 auto;transition:transform .15s ease;display:inline-block;text-align:center}
+details[open] .chev{transform:rotate(90deg)}
+.name{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.cn{font-size:15px;font-weight:750;letter-spacing:.01em}
+.alias{font-size:11.5px;color:var(--muted);margin-top:1px}
+.tag{font-size:10px;font-weight:750;padding:3px 7px;border-radius:99px;letter-spacing:.03em;white-space:nowrap}
+.tag.common{background:#e0f2fe;color:#075985}.tag.hk{background:#ffe4e6;color:#9f1239}.tag.us_uc{background:#dbeafe;color:#1e40af}.tag.us{background:#e0e7ff;color:#3730a3}.tag.uk{background:#ede9fe;color:#5b21b6}
+.drawer{padding:0 13px 14px;border-top:1px dashed #d8e1ee}
+.note{margin:10px 0 0;font-size:12px;color:#64748b}
+.actions{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:8px 11px;border-radius:10px;border:1px solid var(--line);background:#fff;color:#1e293b;text-decoration:none;font-size:12.5px;font-weight:650;line-height:1.2}
+.btn:hover{background:#f8fafc}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:#1e40af}
+.btn.danger{color:var(--danger);border-color:#fecaca;background:#fff7f7}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.fields{display:grid;grid-template-columns:1fr;gap:9px;margin-top:10px}
+@media (min-width:640px){.fields{grid-template-columns:1fr 1fr}.fields .full{grid-column:1/-1}}
+.fields label{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:#64748b;font-weight:700;letter-spacing:.02em}
+.fields input,.fields textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:14px;color:var(--ink);background:#fbfdff;outline:none;font-weight:500}
+.fields textarea{resize:vertical;min-height:48px}
+.fields input:focus,.fields textarea:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.1);background:#fff}
+.lockednote{margin-top:10px;font-size:12.5px;color:#64748b;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;padding:10px 11px}
+.vault-panel{margin-top:28px;background:#eef3fb;border:1px solid #d6e2f4;border-radius:var(--radius);padding:14px 15px}
+.vault-panel h2{margin:0 0 4px;font-size:15px}
+.vault-panel p{margin:0 0 8px;color:#475569;font-size:12.3px}
+.vaultbtns{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+footer{margin-top:30px;font-size:12px;color:#64748b;line-height:1.7}
+footer h3{font-size:12.5px;color:#334155;margin:0 0 4px}
+footer p{margin:0 0 6px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;background:#0f172a;color:#fff;padding:9px 14px;border-radius:99px;font-size:13px;z-index:80;transition:opacity .18s,transform .18s;max-width:90vw;text-align:center;box-shadow:0 10px 30px rgba(15,23,42,.25)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+dialog{border:none;border-radius:18px;padding:20px;width:min(92vw,430px);box-shadow:0 30px 80px rgba(15,23,42,.35);color:var(--ink)}
+dialog::backdrop{background:rgba(9,17,35,.58);backdrop-filter:blur(3px)}
+dialog h2{margin:0 0 6px;font-size:19px}
+dialog p{margin:0 0 10px;font-size:13px;color:#475569;line-height:1.55}
+dialog label{display:block;font-size:12px;font-weight:700;color:#475569;margin:9px 0 4px}
+dialog input[type=password],dialog input[type=text]{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 11px;font-size:15px;outline:none}
+dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+.err{color:var(--danger);font-size:12.5px;min-height:18px;margin:6px 0 0}
+.dlgbtns{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap}
+.linkbtn{background:none;border:none;padding:0;color:#1d4ed8;text-decoration:underline;font-size:12px}
+.hintbox{font-size:12px;color:#475569;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:9px 10px;margin:10px 0 0}
+@media (max-width:560px){
+  .topbar{padding:10px 12px;gap:8px;flex-direction:column;align-items:stretch}
+  .topactions{justify-content:flex-start}
+  .title{font-size:15px}
+  .sub{display:none}
+  main{padding:16px 12px 70px}
+  .logo{width:34px;height:34px;border-radius:10px}
+  .card summary{padding:11px 11px;min-height:52px}
+  .drawer{padding:0 11px 12px}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">🔐</div>
+    <div>
+      <div class="title">申请账号保险箱</div>
+      <div class="sub">School Login Vault</div>
+    </div>
+  </div>
+  <div class="topactions">
+    <button id="installBtn" class="mini" hidden>安装到手机</button>
+    <span id="statusText" class="pill">未设置主密码</span>
+    <button id="authBtn" class="btn-auth">设置主密码</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>香港 · 美国 · 英国<br>申请登录入口，一张表。</h1>
+    <p class="lead">点开学校卡片就能看到登录链接。解锁后可保存 / 更新用户名、邮箱、密码和申请号。数据只留在这台设备的浏览器里。</p>
+    <div class="notice"><strong>安全说明：</strong>账号用主密码加密（AES-GCM），主密码不保存、不上传。忘记主密码无法恢复。首次使用请点右上角「设置主密码」；之后每 8 分钟无操作会自动锁定。</div>
+  </section>
+
+  <div class="controls">
+    <input id="search" class="search" type="search" placeholder="搜索学校 / 别名 / 关键词（例：UCL、面邀、UC）" autocomplete="off">
+    <div class="tabs" role="tablist" aria-label="地区">
+      <button class="tab active" data-tab="all" role="tab">全部</button>
+      <button class="tab" data-tab="hk" role="tab">香港</button>
+      <button class="tab" data-tab="us" role="tab">美国</button>
+      <button class="tab" data-tab="uk" role="tab">英国</button>
+      <button class="tab" data-tab="common" role="tab">通用系统</button>
+    </div>
+    <div class="rowbtns">
+      <button class="btn" id="expandAll" type="button">全部展开</button>
+      <button class="btn" id="collapseAll" type="button">全部收起</button>
+      <span id="resultCount" class="tiny"></span>
+    </div>
+  </div>
+
+  <div id="list" aria-live="polite"></div>
+
+  <section class="vault-panel" id="vaultPanel" hidden>
+    <h2>保险箱</h2>
+    <p id="savedInfo">—</p>
+    <div class="vaultbtns">
+      <button class="btn" id="changePassBtn" type="button">更改主密码</button>
+      <button class="btn" id="exportBtn" type="button">导出加密备份</button>
+      <button class="btn" id="importBtn" type="button">导入备份</button>
+      <button class="btn danger" id="clearBtn" type="button">清空本机数据</button>
+      <input id="importFile" type="file" accept=".json,application/json" hidden>
+    </div>
+    <p class="tiny" style="margin-top:10px">备份文件也是加密的；换手机时用「导入备份」+ 同一主密码解锁。浏览器 / 设备之间不会自动同步。</p>
+  </section>
+
+  <footer>
+    <h3>怎么在手机上安装</h3>
+    <p><strong>Android Chrome：</strong>打开这个网址 → 右上角菜单 →「安装应用 / 添加到主屏幕」。</p>
+    <p><strong>iPhone Safari：</strong>打开这个网址 → 底部分享 →「添加到主屏幕」。需要 HTTPS 网址才能稳定启用离线缓存和加密 API。</p>
+    <p><strong>注意：</strong>网页无法跨站自动填入别的网站的登录框。请用卡片里的「复制邮箱 / 复制密码」，再点「打开登录」粘贴；想要真正自动填充，把同一个密码也存进手机浏览器的密码管理器。</p>
+    <p>本页不联网、不上传；所有账号数据只存在当前浏览器。清除浏览器数据会连同保险箱一起删掉，请偶尔导出加密备份。</p>
+  </footer>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<dialog id="setupDialog" aria-labelledby="setupTitle">
+  <h2 id="setupTitle">设置主密码</h2>
+  <p>主密码用来加密这台设备上的账号数据。它不会被保存，忘记后无法恢复，请自己记牢（建议用一整句只有你知道的话）。</p>
+  <form id="setupForm" novalidate>
+    <label for="setupPass">主密码（至少 10 个字符）</label>
+    <input id="setupPass" type="password" autocomplete="new-password" spellcheck="false" placeholder="例如：MyVault-2027-7月">
+    <label for="setupPass2">再输入一次</label>
+    <input id="setupPass2" type="password" autocomplete="new-password" spellcheck="false">
+    <p id="setupError" class="err" role="alert"></p>
+    <div class="dlgbtns">
+      <button type="button" class="btn" id="setupCancel">稍后</button>
+      <button type="submit" class="btn primary">创建主密码</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="unlockDialog" aria-labelledby="unlockTitle">
+  <h2 id="unlockTitle">解锁保险箱</h2>
+  <p>输入主密码，查看 / 编辑已保存的账号。</p>
+  <form id="unlockForm" novalidate>
+    <label for="unlockPass">主密码</label>
+    <input id="unlockPass" type="password" autocomplete="current-password" spellcheck="false">
+    <p id="unlockError" class="err" role="alert"></p>
+    <div class="dlgbtns">
+      <button type="button" class="btn" id="unlockCancel">取消</button>
+      <button type="submit" class="btn primary">解锁</button>
+    </div>
+  </form>
+  <div class="hintbox">
+    <button type="button" class="linkbtn" id="forgotBtn">忘记主密码？</button>
+    <p id="forgotMsg" hidden style="margin:8px 0 0;font-size:12px">没有后门：主密码不会上传，也无法找回。只能清空本机保险箱后重新开始——已保存的账号会丢失。</p>
+    <button type="button" class="btn danger" id="resetVaultBtn" hidden style="margin-top:8px">清空本机数据并重设主密码</button>
+  </div>
+</dialog>
+
+<dialog id="changeDialog" aria-labelledby="changeTitle">
+  <h2 id="changeTitle">更改主密码</h2>
+  <p>会立刻用新主密码重新加密保险箱里的数据。</p>
+  <form id="changeForm" novalidate>
+    <label for="changePass">新主密码（至少 10 个字符）</label>
+    <input id="changePass" type="password" autocomplete="new-password" spellcheck="false">
+    <label for="changePass2">再输入一次</label>
+    <input id="changePass2" type="password" autocomplete="new-password" spellcheck="false">
+    <p id="changeError" class="err" role="alert"></p>
+    <div class="dlgbtns">
+      <button type="button" class="btn" id="changeCancel">取消</button>
+      <button type="submit" class="btn primary">更新主密码</button>
+    </div>
+  </form>
+</dialog>
+
+<noscript><div style="padding:20px">此页面需要启用 JavaScript 才能生成学校列表并使用加密保险箱。</div></noscript>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ------------------------------------------------------------------ data */
+  const GROUPS = [
+    {key:'common', label:'通用系统', tab:'common'},
+    {key:'hk', label:'香港', tab:'hk'},
+    {key:'us_uc', label:'美国 · UC 校区', tab:'us'},
+    {key:'us', label:'美国 · 非 UC 校区', tab:'us'},
+    {key:'uk', label:'英国', tab:'uk'}
+  ];
+
+  const SCHOOLS = [
+    /* ---- common ---- */
+    {id:'ucapp', group:'common', name:'UC Application', alias:'UC 申请 · 六校区', url:'https://apply.universityofcalifornia.edu/my-application/login', alt:'https://www.universityofcalifornia.edu/', note:'UC 六校区申请、Application Status、ELP 自报（1/31 前）。'},
+    {id:'commonapp', group:'common', name:'Common App', alias:'美本通用申请', url:'https://apply.commonapp.org/', alt:'https://www.commonapp.org/', note:'美国本科通用申请。'},
+    {id:'coalition', group:'common', name:'Coalition App / Scoir', alias:'美国通用申请', url:'https://www.coalitionforcollegeaccess.org/', alt:'', note:'部分美校接受 Coalition；以学校要求为准。'},
+    {id:'ucas', group:'common', name:'UCAS Hub', alias:'英国本科申请', url:'https://www.ucas.com/', alt:'https://www.ucas.com/students', note:'英国 5 校、UCAS 决定、offer 回复。'},
+    {id:'collegeboard', group:'common', name:'College Board', alias:'AP / SAT 成绩', url:'https://account.collegeboard.org/login', alt:'https://www.collegeboard.org/', note:'AP 成绩、送分、SAT（如需要）。'},
+    {id:'ets', group:'common', name:'ETS TOEFL', alias:'托福', url:'https://www.ets.org/toefl.html', alt:'https://www.ets.org/', note:'TOEFL 成绩、送分。'},
+
+    /* ---- Hong Kong ---- */
+    {id:'hku', group:'hk', name:'香港大学', alias:'HKU', url:'https://extranet.hku.hk/admission2/servlet/prc_register/get_login', alt:'https://admissions.hku.hk/', note:'非 JUPAS Online Application System。'},
+    {id:'hkust', group:'hk', name:'香港科技大学', alias:'HKUST', url:'https://join.hkust.edu.hk/apply', alt:'https://join.hkust.edu.hk/', note:'Online Application System（2027/28 Entry）。'},
+    {id:'cuhk', group:'hk', name:'香港中文大学', alias:'CUHK', url:'https://admission.cuhk.edu.hk/application/non-jupas/overview/', alt:'https://admission.cuhk.edu.hk/', note:'Non-JUPAS 申请入口与指南。'},
+    {id:'cityu', group:'hk', name:'香港城市大学', alias:'CityU', url:'https://www.cityu.edu.hk/admo/', alt:'https://www.cityu.edu.hk/', note:'Admissions Office → Online Application。'},
+    {id:'polyu', group:'hk', name:'香港理工大学', alias:'PolyU', url:'https://www38.polyu.edu.hk/eAdmission/index.do', alt:'https://www.polyu.edu.hk/study/ug/', note:'eAdmission System。'},
+
+    /* ---- US: UC campuses ---- */
+    {id:'berkeley', group:'us_uc', name:'加州大学伯克利分校', alias:'UC Berkeley · MAP', url:'https://apply.berkeley.edu/status', alt:'https://admissions.berkeley.edu/', note:'MAP@Berkeley（申请状态 / 文件）。'},
+    {id:'ucla', group:'us_uc', name:'加州大学洛杉矶分校', alias:'UCLA', url:'https://myapplication.ucla.edu/', alt:'https://admission.ucla.edu/', note:'MyApplication Status；打不开时从官方页进入。'},
+    {id:'ucsd', group:'us_uc', name:'加州大学圣地亚哥分校', alias:'UCSD', url:'https://beatriton.ucsd.edu/account', alt:'https://admissions.ucsd.edu/', note:'Triton Applicant Portal。'},
+    {id:'ucdavis', group:'us_uc', name:'加州大学戴维斯分校', alias:'UC Davis', url:'https://myadmissions.ucdavis.edu/applicants/', alt:'https://www.ucdavis.edu/admissions', note:'MyAdmissions。'},
+    {id:'uci', group:'us_uc', name:'加州大学尔湾分校', alias:'UC Irvine', url:'https://admissions.uci.edu/apply/applicant-portal.php', alt:'https://admissions.uci.edu/', note:'Applicant Portal。'},
+    {id:'ucsb', group:'us_uc', name:'加州大学圣塔芭芭拉分校', alias:'UCSB', url:'https://connect.admissions.ucsb.edu/apply', alt:'https://admissions.sa.ucsb.edu/', note:'My Status（portal 登录）。'},
+
+    /* ---- US: non-UC ---- */
+    {id:'nyu', group:'us', name:'纽约大学', alias:'NYU', url:'https://connect.nyu.edu/account/login', alt:'https://www.nyu.edu/admissions.html', note:'NYU Applicant Portal。'},
+    {id:'northeastern', group:'us', name:'东北大学', alias:'Northeastern', url:'https://enroll.northeastern.edu/apply/status', alt:'https://admissions.northeastern.edu/', note:'Application Status Check。'},
+    {id:'uf', group:'us', name:'佛罗里达大学', alias:'UF', url:'https://admissions.ufl.edu/apply/check-status', alt:'https://admissions.ufl.edu/', note:'Gator Portal。'},
+    {id:'uiuc', group:'us', name:'伊利诺伊大学厄巴纳-香槟', alias:'UIUC', url:'https://myillini.illinois.edu/', alt:'https://admissions.illinois.edu/', note:'myIllini。'},
+    {id:'umich', group:'us', name:'密歇根大学安娜堡', alias:'UMich', url:'https://enrollmentconnect.umich.edu/account/login', alt:'https://admissions.umich.edu/', note:'Enrollment Connect。'},
+    {id:'unc', group:'us', name:'北卡罗来纳大学教堂山', alias:'UNC', url:'https://my.unc.edu/', alt:'https://admissions.unc.edu/', note:'MyUNC / ConnectCarolina。'},
+    {id:'usc', group:'us', name:'南加州大学', alias:'USC', url:'https://you.usc.edu/', alt:'https://admissions.usc.edu/', note:'youSC。'},
+    {id:'uva', group:'us', name:'弗吉尼亚大学', alias:'UVA', url:'https://myuva.virginia.edu/', alt:'https://admission.virginia.edu/', note:'MyUVA Applicant Portal（登录信息见邮件）。'},
+    {id:'washu', group:'us', name:'圣路易斯华盛顿大学', alias:'WashU', url:'https://admissions.washu.edu/', alt:'', note:'WashU Pathway（从官网 Applicant Portal 进入）。'},
+
+    /* ---- UK ---- */
+    {id:'ucl', group:'uk', name:'伦敦大学学院', alias:'UCL', url:'https://www.ucl.ac.uk/portico', alt:'https://www.ucl.ac.uk/prospective-students/undergraduate', note:'Portico → UCAS and DfE Applicants Login。'},
+    {id:'kcl', group:'uk', name:'伦敦国王学院', alias:'KCL', url:'https://apply.kcl.ac.uk/', alt:'https://www.kcl.ac.uk/study', note:"King's Apply。"},
+    {id:'lse', group:'uk', name:'伦敦政治经济学院', alias:'LSE', url:'https://www.lse.ac.uk/study-at-lse/Undergraduate/Prospective-Students/How-to-Apply', alt:'https://www.lse.ac.uk/', note:'LSE 无独立 Applicant Portal；用 UCAS Hub 看决定。'},
+    {id:'manchester', group:'uk', name:'曼彻斯特大学', alias:'Manchester', url:'https://my.manchester.ac.uk/', alt:'https://www.manchester.ac.uk/study/', note:'My Manchester（IT 账号登录）。'},
+    {id:'edinburgh', group:'uk', name:'爱丁堡大学', alias:'Edinburgh', url:'https://www.myed.ed.ac.uk/', alt:'https://www.ed.ac.uk/studying', note:'MyEd → EUCLID / My Application。'},
+    {id:'warwick', group:'uk', name:'华威大学', alias:'Warwick', url:'https://studentdata.warwick.ac.uk/urd/sits.urd/run/siw_lgn?htv=_OAAPP', alt:'https://warwick.ac.uk/', note:'Applicant Portal。'},
+    {id:'durham', group:'uk', name:'杜伦大学', alias:'Durham', url:'https://www.durham.ac.uk/study/undergraduate/offer/before-you-arrive/undergraduate-applicant-portal/', alt:'https://www.durham.ac.uk/', note:'Applicant Portal 入口（User ID + PIN）。'},
+    {id:'bristol', group:'uk', name:'布里斯托大学', alias:'Bristol', url:'https://www.bristol.ac.uk/study/undergraduate/apply/', alt:'https://www.bristol.ac.uk/', note:'Application / applicant portal。'}
+  ];
+
+  const TAG = {common:'通用', hk:'香港', us_uc:'US·UC', us:'美国', uk:'英国'};
+  const PILOT = {ucapp:1, commonapp:1, kcl:1};
+  const STORAGE_KEY = 'applyVault.v1';
+  const ITERATIONS = 210000;
+  const AUTO_LOCK_MS = 8 * 60 * 1000;
+
+  const $ = (s, r = document) => r.querySelector(s);
+  const listEl = $('#list');
+  const searchEl = $('#search');
+  const statusText = $('#statusText');
+  const authBtn = $('#authBtn');
+  const installBtn = $('#installBtn');
+  const vaultPanel = $('#vaultPanel');
+  const savedInfo = $('#savedInfo');
+  const resultCount = $('#resultCount');
+  const toastEl = $('#toast');
+
+  let blob = null;          // encrypted payload from localStorage
+  let vaultKey = null;      // CryptoKey in memory while unlocked
+  let vaultSalt = null;     // Uint8Array for current key
+  let entries = {};         // plaintext entries while unlocked
+  let unlocked = false;
+  let activeTab = 'all';
+  let query = '';
+  let openIds = new Set();
+  let saveTimer = null;
+  let dirty = false;
+  let lastActivity = Date.now();
+  let toastTimer = null;
+  let deferredPrompt = null;
+
+  /* ------------------------------------------------------------- utilities */
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function b64(buf) {
+    const bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+    let s = '';
+    for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return btoa(s);
+  }
+  function fromB64(s) {
+    const bin = atob(s);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function timeStr() {
+    return new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+  }
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+  function countEntries() {
+    return Object.values(entries || {}).filter(v => v && (v.username || v.email || v.password || v.extra || v.notes)).length;
+  }
+
+  /* --------------------------------------------------------------- crypto */
+  async function deriveKey(password, saltBytes, iterations) {
+    const enc = new TextEncoder();
+    const base = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey(
+      {name:'PBKDF2', salt:saltBytes, iterations:iterations, hash:'SHA-256'},
+      base,
+      {name:'AES-GCM', length:256},
+      false,
+      ['encrypt','decrypt']
+    );
+  }
+  async function encryptEntries(obj, key, saltBytes) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const pt = new TextEncoder().encode(JSON.stringify(obj));
+    const ct = await crypto.subtle.encrypt({name:'AES-GCM', iv}, key, pt);
+    return {
+      v: 1,
+      kdf: 'PBKDF2-SHA256',
+      iterations: ITERATIONS,
+      salt: b64(saltBytes),
+      iv: b64(iv),
+      ct: b64(new Uint8Array(ct)),
+      savedAt: new Date().toISOString()
+    };
+  }
+  async function decryptBlob(b, password) {
+    try {
+      if (!b || !b.salt || !b.iv || !b.ct) return null;
+      const salt = fromB64(b.salt);
+      const it = b.iterations || ITERATIONS;
+      const key = await deriveKey(password, salt, it);
+      const iv = fromB64(b.iv);
+      const ct = fromB64(b.ct);
+      const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv}, key, ct);
+      const data = JSON.parse(new TextDecoder().decode(pt));
+      return {key, salt, entries:(data && typeof data === 'object') ? data : {}};
+    } catch (err) {
+      return null;
+    }
+  }
+
+  /* ------------------------------------------------------------- rendering */
+  function cardHtml(s) {
+    const d = (entries && entries[s.id]) || {};
+    const tag = TAG[s.group] || '';
+    let body;
+    if (unlocked) {
+      body = `
+        <div class="actions">
+          <a class="btn primary" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">打开登录 ↗</a>
+          ${s.alt ? `<a class="btn" href="${esc(s.alt)}" target="_blank" rel="noopener noreferrer">官方页</a>` : ''}
+          <button class="btn" type="button" data-copy="email">复制邮箱</button>
+          <button class="btn" type="button" data-copy="password">复制密码</button>
+          <button class="btn" type="button" data-toggle-pass>显示密码</button>
+        </div>
+        <p class="note">${esc(s.note || '')}</p>
+        <div class="fields">
+          <label>用户名<input data-f="username" value="${esc(d.username || '')}" autocomplete="off" spellcheck="false" placeholder="登录名 / 用户名"></label>
+          <label>邮箱<input data-f="email" type="email" value="${esc(d.email || '')}" autocomplete="off" spellcheck="false" placeholder="登录邮箱"></label>
+          <label>密码<input data-f="password" type="password" value="${esc(d.password || '')}" autocomplete="off" spellcheck="false" placeholder="密码"></label>
+          <label>申请号 / 学号 / 其他<input data-f="extra" value="${esc(d.extra || '')}" autocomplete="off" spellcheck="false" placeholder="Student No. / Application ID"></label>
+          <label class="full">备注<textarea data-f="notes" rows="2" autocomplete="off" spellcheck="false" placeholder="例如：面试日期、密码提示、登录步骤">${esc(d.notes || '')}</textarea></label>
+        </div>`;
+    } else {
+      body = `
+        <div class="actions">
+          <a class="btn primary" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">打开登录 ↗</a>
+          ${s.alt ? `<a class="btn" href="${esc(s.alt)}" target="_blank" rel="noopener noreferrer">官方页</a>` : ''}
+        </div>
+        <p class="note">${esc(s.note || '')}</p>
+        <div class="lockednote">🔒 解锁后查看 / 编辑账号（邮箱、用户名、密码、申请号）。</div>`;
+    }
+    return `
+      <details class="card" data-id="${esc(s.id)}" data-search="${esc((s.name + ' ' + s.alias + ' ' + s.note + ' ' + s.id).toLowerCase())}">
+        <summary>
+          <span class="chev" aria-hidden="true">›</span>
+          <span class="name"><span class="cn">${esc(s.name)}</span><span class="alias">${esc(s.alias)}</span></span>
+          ${window.AndroidVault && PILOT[s.id] ? '<span class="tag common" style="background:#dcfce7;color:#166534">自动填试点</span>' : ''}
+          <span class="tag ${esc(s.group)}">${esc(tag)}</span>
+        </summary>
+        <div class="drawer">${body}</div>
+      </details>`;
+  }
+
+  function renderList() {
+    const byGroup = {};
+    SCHOOLS.forEach(s => { (byGroup[s.group] = byGroup[s.group] || []).push(s); });
+    let html = '';
+    for (const g of GROUPS) {
+      const arr = byGroup[g.key] || [];
+      if (!arr.length) continue;
+      html += `<section class="group" data-tab="${g.tab}" data-total="${arr.length}"><h2>${esc(g.label)}<span class="line"></span><span class="count">${arr.length}</span></h2>`;
+      for (const s of arr) html += cardHtml(s);
+      html += `</section>`;
+    }
+    listEl.innerHTML = html;
+    listEl.querySelectorAll('details.card').forEach(d => {
+      if (openIds.has(d.dataset.id)) d.open = true;
+      d.addEventListener('toggle', () => {
+        if (d.open) openIds.add(d.dataset.id); else openIds.delete(d.dataset.id);
+      });
+    });
+    applyFilter();
+  }
+
+  function applyFilter() {
+    const q = query.trim().toLowerCase();
+    let totalShown = 0;
+    listEl.querySelectorAll('.group').forEach(g => {
+      const tabOk = activeTab === 'all' || g.dataset.tab === activeTab;
+      let shown = 0;
+      g.querySelectorAll('details.card').forEach(c => {
+        const ok = tabOk && (!q || (c.dataset.search || '').includes(q));
+        c.hidden = !ok;
+        if (ok) shown++;
+      });
+      g.hidden = shown === 0;
+      const badge = g.querySelector('.count');
+      if (badge) badge.textContent = String(shown);
+      totalShown += shown;
+    });
+    resultCount.textContent = totalShown + ' / ' + SCHOOLS.length + ' 所';
+  }
+
+  /* --------------------------------------------------------------- UI state */
+  function updateAuthUI() {
+    if (!blob) {
+      statusText.textContent = '未设置主密码';
+      authBtn.textContent = '设置主密码';
+    } else if (unlocked) {
+      statusText.textContent = '已解锁 · ' + countEntries() + ' 条';
+      authBtn.textContent = '锁定';
+    } else {
+      statusText.textContent = '已锁定';
+      authBtn.textContent = '解锁';
+    }
+    vaultPanel.hidden = !unlocked;
+    if (blob && blob.savedAt) {
+      try { savedInfo.textContent = '上次保存：' + new Date(blob.savedAt).toLocaleString(); }
+      catch (e) { savedInfo.textContent = ''; }
+    }
+  }
+
+  function setDirtyText() {
+    if (!savedInfo) return;
+    if (dirty) savedInfo.textContent = '保存中…';
+  }
+
+  /* -------------------------------------------------------------- persistence */
+  function loadStored() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      const b = JSON.parse(raw);
+      if (!b || !b.ct || !b.salt || !b.iv) return null;
+      return b;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function saveNow() {
+    if (!unlocked || !vaultKey) return;
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    try {
+      const b = await encryptEntries(entries, vaultKey, vaultSalt);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(b));
+      blob = b;
+      dirty = false;
+      savedInfo.textContent = '已保存 · ' + timeStr();
+      updateAuthUI();
+    } catch (e) {
+      savedInfo.textContent = '保存失败：' + (e && e.message ? e.message : '未知错误');
+      showToast('保存失败，请检查浏览器存储权限');
+    }
+  }
+
+  function scheduleSave() {
+    dirty = true;
+    setDirtyText();
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveNow, 600);
+  }
+
+  async function lock(silent) {
+    if (!unlocked) return;
+    await saveNow();
+    vaultKey = null;
+    vaultSalt = null;
+    entries = {};
+    unlocked = false;
+    renderList();
+    updateAuthUI();
+    if (!silent) showToast('已锁定');
+  }
+
+  /* ------------------------------------------------------------------ dialogs */
+  const setupDialog = $('#setupDialog');
+  const unlockDialog = $('#unlockDialog');
+  const changeDialog = $('#changeDialog');
+
+  function openSetup() {
+    $('#setupPass').value = '';
+    $('#setupPass2').value = '';
+    $('#setupError').textContent = '';
+    setupDialog.showModal();
+    setTimeout(() => $('#setupPass').focus(), 30);
+  }
+  function openUnlock() {
+    $('#unlockPass').value = '';
+    $('#unlockError').textContent = '';
+    $('#forgotMsg').hidden = true;
+    $('#resetVaultBtn').hidden = true;
+    unlockDialog.showModal();
+    setTimeout(() => $('#unlockPass').focus(), 30);
+  }
+  function openChange() {
+    $('#changePass').value = '';
+    $('#changePass2').value = '';
+    $('#changeError').textContent = '';
+    changeDialog.showModal();
+    setTimeout(() => $('#changePass').focus(), 30);
+  }
+
+  async function doSetup(password) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const key = await deriveKey(password, salt, ITERATIONS);
+    const b = await encryptEntries({}, key, salt);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(b));
+    blob = b;
+    vaultKey = key;
+    vaultSalt = salt;
+    entries = {};
+    unlocked = true;
+    setupDialog.close();
+    renderList();
+    updateAuthUI();
+    showToast('保险箱已创建');
+  }
+
+  async function doUnlock(password) {
+    const res = await decryptBlob(blob, password);
+    if (!res) return false;
+    vaultKey = res.key;
+    vaultSalt = res.salt;
+    entries = res.entries || {};
+    unlocked = true;
+    lastActivity = Date.now();
+    unlockDialog.close();
+    renderList();
+    updateAuthUI();
+    return true;
+  }
+
+  async function doChange(password) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const key = await deriveKey(password, salt, ITERATIONS);
+    const b = await encryptEntries(entries, key, salt);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(b));
+    blob = b;
+    vaultKey = key;
+    vaultSalt = salt;
+    dirty = false;
+    updateAuthUI();
+    changeDialog.close();
+    showToast('主密码已更新');
+  }
+
+  /* ----------------------------------------------------------------- events */
+  authBtn.addEventListener('click', () => {
+    if (!blob) openSetup();
+    else if (unlocked) lock();
+    else openUnlock();
+  });
+
+  $('#setupCancel').addEventListener('click', () => setupDialog.close());
+  $('#unlockCancel').addEventListener('click', () => unlockDialog.close());
+  $('#changeCancel').addEventListener('click', () => changeDialog.close());
+  $('#forgotBtn').addEventListener('click', () => {
+    const shown = !$('#forgotMsg').hidden;
+    $('#forgotMsg').hidden = shown;
+    $('#resetVaultBtn').hidden = shown;
+  });
+  $('#resetVaultBtn').addEventListener('click', () => {
+    if (!confirm('清空本机保险箱并重设主密码？所有已保存账号会删除，无法恢复。')) return;
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    blob = null; vaultKey = null; vaultSalt = null; entries = {}; unlocked = false;
+    unlockDialog.close();
+    renderList();
+    updateAuthUI();
+    openSetup();
+    showToast('已清空本机数据，请设置新的主密码');
+  });
+
+  $('#setupForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const p1 = $('#setupPass').value;
+    const p2 = $('#setupPass2').value;
+    const err = $('#setupError');
+    if (p1.length < 10) { err.textContent = '主密码至少 10 个字符。'; return; }
+    if (p1 !== p2) { err.textContent = '两次输入不一致。'; return; }
+    err.textContent = '';
+    try { await doSetup(p1); }
+    catch (ex) { err.textContent = '创建失败：' + (ex && ex.message ? ex.message : '未知错误'); }
+  });
+
+  $('#unlockForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const p = $('#unlockPass').value;
+    const err = $('#unlockError');
+    if (!p) { err.textContent = '请输入主密码。'; return; }
+    try {
+      const ok = await doUnlock(p);
+      if (!ok) err.textContent = '主密码不对。';
+    } catch (ex) { err.textContent = '解锁失败：' + (ex && ex.message ? ex.message : '未知错误'); }
+  });
+
+  $('#changeForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const p1 = $('#changePass').value;
+    const p2 = $('#changePass2').value;
+    const err = $('#changeError');
+    if (p1.length < 10) { err.textContent = '新主密码至少 10 个字符。'; return; }
+    if (p1 !== p2) { err.textContent = '两次输入不一致。'; return; }
+    err.textContent = '';
+    try { await doChange(p1); }
+    catch (ex) { err.textContent = '更新失败：' + (ex && ex.message ? ex.message : '未知错误'); }
+  });
+
+  searchEl.addEventListener('input', () => { query = searchEl.value; applyFilter(); });
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeTab = btn.dataset.tab;
+      document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b === btn));
+      applyFilter();
+    });
+  });
+  $('#expandAll').addEventListener('click', () => {
+    listEl.querySelectorAll('details.card:not([hidden])').forEach(d => { d.open = true; openIds.add(d.dataset.id); });
+  });
+  $('#collapseAll').addEventListener('click', () => {
+    listEl.querySelectorAll('details.card').forEach(d => { d.open = false; });
+    openIds.clear();
+  });
+
+  listEl.addEventListener('input', (e) => {
+    if (!unlocked) return;
+    const card = e.target.closest('details.card');
+    if (!card) return;
+    const f = e.target.dataset.f;
+    if (!f) return;
+    const id = card.dataset.id;
+    entries[id] = entries[id] || {};
+    entries[id][f] = e.target.value;
+    scheduleSave();
+  });
+
+  function copyText(text) {
+    if (window.AndroidVault && window.AndroidVault.copyText) {
+      try { window.AndroidVault.copyText(text); return Promise.resolve(true); }
+      catch (err) { return Promise.resolve(false); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(() => true).catch(() => fallbackCopy(text));
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+  function fallbackCopy(text) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) { return false; }
+  }
+
+  listEl.addEventListener('click', async (e) => {
+    const link = e.target.closest('a[href]');
+    if (link && window.AndroidVault && link.classList.contains('btn')) {
+      e.preventDefault();
+      const linkCard = link.closest('details.card');
+      if (linkCard && link.classList.contains('primary')) {
+        const id = linkCard.dataset.id;
+        const s = SCHOOLS.find(x => x.id === id);
+        const d = (unlocked && entries[id]) || {};
+        try {
+          window.AndroidVault.openLogin(
+            id, s ? s.url : link.href, s ? (s.name + ' · ' + s.alias) : link.textContent.trim(),
+            d.username || '', d.email || '', unlocked ? (d.password || '') : '', d.extra || '', !!unlocked
+          );
+        } catch (err) { showToast('无法打开内置浏览器：' + err.message); }
+      } else {
+        try { window.AndroidVault.openUrl(link.href); }
+        catch (err) { showToast('无法打开链接：' + err.message); }
+      }
+      return;
+    }
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    const card = btn.closest('details.card');
+    if (!card) return;
+    const id = card.dataset.id;
+    if (btn.hasAttribute('data-toggle-pass')) {
+      if (!unlocked) return;
+      const inp = card.querySelector('input[data-f="password"]');
+      if (!inp) return;
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      btn.textContent = show ? '隐藏密码' : '显示密码';
+      return;
+    }
+    const what = btn.dataset.copy;
+    if (!what) return;
+    if (!unlocked) { showToast('先解锁主密码'); openUnlock(); return; }
+    const d = entries[id] || {};
+    const val = what === 'password' ? d.password : what === 'email' ? (d.email || d.username) : d[what];
+    if (!val) { showToast(what === 'password' ? '还没有保存密码' : '还没有保存邮箱 / 用户名'); return; }
+    const ok = await copyText(val);
+    showToast(ok ? (what === 'password' ? '密码已复制，记得用完清剪贴板' : what === 'email' ? '邮箱已复制' : '账号已复制') : '复制失败，请手动选择');
+  });
+
+  /* automatic lock */
+  function touch() { lastActivity = Date.now(); }
+  ['pointerdown','keydown','input','scroll','touchstart'].forEach(ev => document.addEventListener(ev, touch, {passive:true}));
+  setInterval(() => {
+    if (unlocked && !document.querySelector('dialog[open]') && Date.now() - lastActivity > AUTO_LOCK_MS) {
+      lock(true).then(() => showToast('已自动锁定'));
+    }
+  }, 15000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { if (dirty) saveNow(); }
+    else if (unlocked && !document.querySelector('dialog[open]') && Date.now() - lastActivity > AUTO_LOCK_MS) {
+      lock(true).then(() => showToast('已自动锁定'));
+    }
+  });
+  window.addEventListener('pagehide', () => { if (dirty) saveNow(); });
+
+  /* vault panel actions */
+  $('#changePassBtn').addEventListener('click', openChange);
+  $('#exportBtn').addEventListener('click', () => {
+    if (!blob) { showToast('还没有可导出的保险箱'); return; }
+    const stamp = new Date().toISOString().slice(0,10).replace(/-/g,'');
+    const nb = new Blob([JSON.stringify(blob, null, 2)], {type:'application/json'});
+    if (window.AndroidVault && window.AndroidVault.exportBackup) {
+      window.AndroidVault.exportBackup(JSON.stringify(blob, null, 2), 'apply-vault-backup-' + stamp + '.json');
+      showToast('请选择保存位置');
+      return;
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(nb);
+    a.download = 'apply-vault-backup-' + stamp + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    showToast('已导出加密备份');
+  });
+  $('#importBtn').addEventListener('click', () => $('#importFile').click());
+  $('#importFile').addEventListener('change', async () => {
+    const file = $('#importFile').files && $('#importFile').files[0];
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      if (!parsed || !parsed.ct || !parsed.salt || !parsed.iv) throw new Error('格式不对');
+      if (blob && !confirm('导入会覆盖当前保险箱的数据。继续吗？')) { $('#importFile').value = ''; return; }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+      blob = parsed;
+      vaultKey = null; vaultSalt = null; entries = {}; unlocked = false;
+      renderList(); updateAuthUI();
+      showToast('已导入；请输入备份时的主密码解锁');
+      openUnlock();
+    } catch (err) {
+      showToast('导入失败：不是有效的加密备份');
+    }
+    $('#importFile').value = '';
+  });
+  $('#clearBtn').addEventListener('click', () => {
+    if (!confirm('清空本机保险箱？加密数据和所有已保存账号会删除，无法恢复。')) return;
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    blob = null; vaultKey = null; vaultSalt = null; entries = {}; unlocked = false;
+    renderList(); updateAuthUI();
+    showToast('已清空本机数据');
+  });
+
+  /* install prompt (Android / Chrome) */
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    installBtn.hidden = false;
+  });
+  installBtn.addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    try { await deferredPrompt.userChoice; } catch (e) {}
+    deferredPrompt = null;
+    installBtn.hidden = true;
+  });
+  window.addEventListener('appinstalled', () => { installBtn.hidden = true; showToast('已安装到主屏幕'); });
+
+  /* service worker (PWA offline) */
+  if ('serviceWorker' in navigator && !window.AndroidVault) {
+    window.addEventListener('load', () => {
+      const ok = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+      if (ok) navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+
+  /* warning before closing with unsaved changes */
+  window.addEventListener('beforeunload', (e) => {
+    if (dirty) { e.preventDefault(); e.returnValue = ''; }
+  });
+
+  /* boot */
+  if (window.AndroidVault) {
+    const lead = $('.lead');
+    if (lead) lead.textContent = '点开学校卡片就能看到登录链接。解锁后可保存 / 更新用户名、邮箱、密码和申请号。数据只留在这台设备上。';
+    const notice = $('.notice');
+    if (notice) notice.innerHTML = '<strong>Android 版：</strong>账号用主密码加密（AES-GCM），主密码不保存、不上传。点「打开登录」会在 App 内置浏览器打开；在 <strong>UC Application / Common App / King\'s Apply</strong> 试点学校，会尝试自动填入已保存的邮箱和密码（不会自动提交）。请核对地址栏域名；未解锁时不会填入。';
+    const vue = navigator.userAgent.match(/Chrome\/([\d.]+)/);
+    const footer = $('footer');
+    if (footer) footer.innerHTML = '<h3>安卓版说明</h3><p>本页已内置于 APK，可离线打开。数据只在本 App 的 WebView 存储里，与浏览器里的网页版保险箱互不相通 — 请用「导入备份」迁移，或重新填写。</p><p>只有 App 自己的内置浏览器（WebView，Chromium 内核）才会自动填。外部浏览器里仍只能复制粘贴。自动填试点：UC Application、Common App、King\'s Apply（KCL），只对白名单域名生效。</p>' + (vue ? '<p>内置浏览器内核：Chrome ' + esc(vue[1]) + '</p>' : '');
+  }
+  blob = loadStored();
+  renderList();
+  updateAuthUI();
+})();
+</script>
+</body>
+</html>

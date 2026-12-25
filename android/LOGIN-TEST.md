@@ -3,6 +3,30 @@
 环境：Android 14 模拟器（arm64）+ Android System WebView 113.0.5672.136，APK 1.0.0 → 修复后 1.1.0
 方法：在 App 的「打开登录」入口真实点击，进内置浏览器；记录最终 URL、页面标题、密码框/用户名框、页面文字、截图。**没有输入真实账号，也没有点各校的登录提交按钮**（没拿到凭证，也不应该拿真实账号做测试登录）。
 
+## v1.3.0 通用自动填实测（最终，2026-12-25）
+
+环境：Android 14 模拟器（arm64）+ Android System WebView 113.0.5672.136，最终 1.3.0 代码（versionCode 4）。34 所学校各用独立假账号（`avuser-<id>` / `av-<id>@example.com` / `AvPass-<id>-2027` / `AV-<id>-123`）。每校都从 App 的「打开登录」进入；用 WebView DevTools 看 `window.__avFillState`，并读输入框实际值确认填进去了什么。**没有提交任何学校登录表单，也没有使用真实账号。** 默认等 30 秒；PolyU/CityU/CUHK 的长加载另留更长时间。
+
+**最终结果（24 个填到，8 个入口页/不可用，1 个只填第一步，1 个等用户选登录方式）：**
+
+- **已自动填（24）**：UC Application、Common App、Coalition/Scoir、ETS、HKU、HKUST、UC Berkeley、UCLA、UCSD、UC Davis、UC Irvine、UCSB、NYU、Northeastern、UIUC、UMich、UNC、USC、KCL、Manchester、Edinburgh、Warwick、WashU、PolyU。
+  - 邮箱 + 密码：UC Application、Common App、Coalition、UC Berkeley、UCLA、UCSD、UCSB、NYU、Northeastern、UMich、UNC、KCL、WashU、Edinburgh、PolyU。
+  - 用户名 + 密码：ETS、HKU、HKUST、UC Davis、UC Irvine、UIUC、USC、Manchester。
+  - 申请号 + 密码：Warwick（`extra` = Warwick University ID）。
+- **两步：第一步已填（1）**：College Board — 先在 Okta 填好邮箱，等用户点下一步后出现密码框再继续；不会自动点。
+- **停在登录方式选择（1）**：UCL Portico 有 Staff / UCAS and DfE Applicants / Clearing 三个按钮，App 不替用户猜身份。**手动点选「UCAS and DfE Applicants Login」后**，跳转到 Azure B2C，`Personal email address` + `Password` 两个框都能自动填（定向复测通过）。这也验证了 UCL 的 `uclb2cprod.b2clogin.com` 域名允许。
+- **入口页/说明页没有可识别的登录框（7）**：CUHK、CityU、UF、UVA、Durham、Bristol、LSE。
+  - 这些官方入口没有 Sign in / Login / My Status 之类可直接点的入口，或链接只叫 Campus Freshmen / All Other Applications（UF）等不能确认的申请类别，所以没有乱点。
+  - **LSE 本来没有 Applicant Portal**，只用 UCAS Hub；UVA 的 MyUVA 链接只在申请后的邮件里。
+  - UF 页上的「VISIT & EVENTS」链接错把 aria-label 写成 “Check Status Link”；现在可见文字优先，已不再被误导点走。仍要用户自己点 Campus Freshmen 或 All Other Applications。
+- **当前站点不可用（1）**：UCAS 登录页本次显示 “UCAS services temporarily unavailable”；地址已到 `accounts.ucas.com/account/login`，但没有输入框可填。
+
+**加载慢的说明**：
+
+- PolyU 的 HTML 在 `load` 不完成时也会出现；实测自动打开 Login → 填邮箱+密码成功，但本次等到了约 111 秒（另一次约 55 秒）。WebView 没有超时断掉，只是页面资源很慢。
+- CityU 等完 50 秒仍没有登录链接/输入框；CUHK 等 45 秒仍只有介绍和 Apply 类页面。
+- 结果表是按「最后一次全量 + UCI、ETS、WashU、Edinburgh 等修正后的定向复测」合并；成功只代表输入框里出现了正确的假值，**没有验证学校服务器接受这些假凭据**。
+
 **1.1.0 最终全量复测：34/34 loaded，0 个 suspicious / challenge**（已把 UVA 的 Cloudflare 等待时间延长到约 22 秒；UCL 加入中间证书后也通过）。1.1.0 首轮全量复测中段因本机同时出现第二台模拟器导致测试脚本的 adb 无 serial 报错，已只针对后半段重跑并确认 34 条 id 不重复、标题对应正确。
 
 ## 结论

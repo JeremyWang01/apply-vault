@@ -1,12 +1,12 @@
 # 申请账号保险箱 · Android APK 版
 
-**版本 1.2.0** · 文件 `ApplyVault-Android-1.2.0.apk` · 153,236 字节
-SHA-256：`0e09134121971c135019c001fb54f6ab2a6ff8603d2ef59f6a89ad99ba9a5c6e`
+**版本 1.3.0** · 文件 `ApplyVault-Android-1.3.0.apk` · 165,524 字节
+SHA-256：`6b5592347d62fb0639571c603331f16a4ff58693c62360eab57c69c03056e4e6`
 
-**手机直接下载**：https://jeremywang01.github.io/apply-vault/ApplyVault-Android-1.2.0.apk
+**手机直接下载**：https://jeremywang01.github.io/apply-vault/ApplyVault-Android-1.3.0.apk
 
 - 包名：`io.github.jeremywang01.applyvault`
-- 最低 Android 8.0（API 26），targetSdk 34，versionCode 3
+- 最低 Android 8.0（API 26），targetSdk 34，versionCode 4
 - 面向 **HarmonyOS 7 的卓易通**（通过安装本地 APK 使用）
 - **测试环境**：Android 14 模拟器 + Android System WebView **113.0.5672.136**。**尚未在 HarmonyOS 7 真机的卓易通里实测**（我这里没有真机）；如页面打不开、WebView 太旧或字体/键盘异常，把截图或「设置 → 关于」的内核版本发我。
 
@@ -15,7 +15,7 @@ SHA-256：`0e09134121971c135019c001fb54f6ab2a6ff8603d2ef59f6a89ad99ba9a5c6e`
 
 ## 一、装到手机
 
-1. 把 `ApplyVault-Android-1.2.0.apk` 传到手机（华为分享、USB、微信文件均可）。
+1. 把 `ApplyVault-Android-1.3.0.apk` 传到手机（华为分享、USB、微信文件均可）。
 2. 打开 **卓易通** → **我的** → **文件互传**（部分版本叫“安装本地 APK”）→ 允许文件权限 → 选中这个 APK → 安装。
    - 如果从文件管理器点 APK，没有直接安装，就选「用卓易通打开」。
    - 系统会提示“未知来源 / 未通过应用市场”；这是本地自签名 APK 的正常提示。只要是从这里拿到的文件就装。
@@ -33,48 +33,50 @@ SHA-256：`0e09134121971c135019c001fb54f6ab2a6ff8603d2ef59f6a89ad99ba9a5c6e`
 
 换手机也同理：导出 → 用同一主密码导入。
 
-## 二、版本更新（1.1.0 → 1.2.0）
+## 二、版本更新（1.2.0 → 1.3.0）
 
 | 项目 | 内容 |
 |---|---|
-| **Chrome 密码 CSV 导入** | 支持 Chrome / Google Password Manager 导出的 `Chrome Passwords.csv`；CSV 的 `username` 写入「用户名」；详见第四节 |
-| **面对面扫码分享** | 两台手机都可安装 App，3 步二维码握手 + 8 位安全码；ECDH P-256 → HKDF-SHA256 → AES-256-GCM；不经过服务器（见第五节） |
-| 链接修复 | 修复 5 个登录入口：College Board、UCLA、UNC、UVA、UCL（详见 `LOGIN-TEST.md`） |
-| 全部入口测试 | 34 个入口全量实际点击测试；可用性结果见 `LOGIN-TEST.md` |
-| 页面 | 34 个学校/系统入口在 APK 本地资源里，**可离线打开** |
-| 数据 | 同一套 PBKDF2-SHA256（210,000 次）→ AES-256-GCM；只存在本 App 的 WebView localStorage |
-| 登录入口 | 点「打开登录」→ App 内置浏览器（Android System WebView，Chromium 内核） |
-| 自动填试点 | **UC Application**、**Common App**、**King's Apply (KCL)** |
-| 新按钮 | 内置浏览器右上角 **↗** = 用系统浏览器；顶部「重填」= 再试一次自动填 |
-| 剪贴板 | 复制邮箱/密码走系统剪贴板，Android 13+ 标记为敏感内容 |
-| 备份 | 导出走系统文件选择器（SAF）；导入走系统文件选择器 |
-| 原文规则 | 确认框（导入覆盖、清空等）改用原生 Android 对话框 |
+| **全部 34 个入口都接入通用自动填** | 不再为三所试点写死 field selector。每所学校打开登录页后，都走同一套语义识别（标签、ARIA、autocomplete、表单上下文），见下节 |
+| **改版后仍能找** | 不写 XPath/CSS selector，不靠固定 `id`/`name`。可处理显示密码把 `type` 从 password 改成 text、UC 的 `autocomplete="new-password"`、标签「Email」配 `autocomplete="username"` 等冲突 |
+| **登录入口** | 入口页没有登录框时，会点一个明确的 Sign in / Log in / Application Portal Login / My Status 入口（只跟随同一允许域名）；不点 Register / Apply Now / 提交按钮。多个「选择登录方式」（如 UCL 的三种身份）时不替你选 |
+| **晚加载 / 弹层** | MutationObserver + 定时复查；CityU、PolyU 的 `load` 事件不完成的问题已处理（PolyU 实测约 55 秒加载完后自动进入并填好） |
+| **补充登录信息** | 每条记录新增可选「字段名 = 值」，用于 City of Birth、HKID 等非用户名/密码问题；见中部说明 |
+| **修复** | HKU 只填密码没填用户名；College Board 把邮箱步骤填成用户名；CityU / PolyU 没注入；UC 登录密码被 `new-password` 标记挡住；UCL 新走 Azure B2C 域名 |
+| **参考与测试** | [AUTOFILL.md](AUTOFILL.md) 列出参考的 Chromium/Firefox/Bitwarden/KeePassXC 做法；[tests/README.md](tests/README.md) 是 32 个可重跑浏览器用例，[LOGIN-TEST.md](LOGIN-TEST.md) 是逐校实测 |
+| **之前的 1.2.0 功能** | Chrome 密码 CSV 导入、面对面扫码分享都保留 |
 
-## 三、自动填怎么用
+### 自动填怎么用
 
-1. 先在保险箱里解锁（未解锁时不会填，已验证）。
-2. 点学校卡片 → **打开登录**。
-3. 内置浏览器加载登录页后，在 **UC Application / Common App / King's Apply** 会尝试：
-   - 把该条目的**邮箱**（如果邮箱为空，用用户名）填入邮箱/用户名框；
-   - 把**密码**填入密码框；
-   - 顶部变绿色提示「✅ 已自动填入：邮箱和密码」。**不会自动点登录 / 提交**，请自己检查后手动点。
-4. UC Application 的登录表单默认藏在「Sign in」弹层里，App 会自动点出这个弹层；Common App 的登录页会自己跳到 `/login`。
-5. 自动填失败时（页面改版、网络没加载完、SSO/验证码/2FA 等）：点 **重填** 再试；或点右上角 **↗** 用系统浏览器手动登录。
+1. 先在保险箱解锁，点学校卡片 → **打开登录**。未解锁时不会注入账号。
+2. 内置浏览器打开后，App 会按当前页面语义判断**邮箱 / 用户名 / 申请号 / 密码**并填入。顶部变绿会显示「✅ 已自动填入：…」。**App 不会自动提交登录**，请核对后自己点。
+3. 如果入口页没有登录框，App 会尝试打开页面上的 Sign in / Login / Application Portal Login / My Status 入口。若你看到「页面有多个登录入口」或「验证码/两步验证步骤」，它会停下等你选/操作；你选对了入口或验证码后，出现登录表单时会继续识别。
+4. UCL 的 Portico 会先让你选登录方式：选 **UCAS and DfE Applicants Login**（App 不会替你猜身份）。跳到 UCL 的 Azure B2C 后，用**你为该学校保存的邮箱和密码**自动填。
+5. 两步页面（如 College Board 先要 Email）：先填已知的邮箱；你点 Next 后，出现密码框时再填密码。填完后点「重填」或右上角 **↗** 可恢复手动。
 
-### 白名单与隐私
+### 它怎么认字段、哪些不会填
 
-- 只有域名严格等于以下三者时才注入：
-  - `apply.universityofcalifornia.edu`（UC Application）
-  - `apply.commonapp.org`（Common App）
-  - `apply.kcl.ac.uk`（KCL）
-- 页面跳到 SSO、验证码或其他域名时不会填。
-- 其他 31 个学校仍能在 App 内置浏览器里打开浏览，但**不自动填**（会显示「这所学校尚未适配自动填」）；可以返回保险箱用「复制邮箱 / 复制密码」，或点 ↗ 用系统浏览器。
-- **自动填只对 App 自己的内置浏览器有效**；系统 Chrome、华为浏览器、Safari 不会被自动填。要系统级自动填只能另装系统密码管理器（如 Bitwarden / 1Password），本 App 不做这件事。
-- 测试用的都是假账号（`uc-test@example.com` 等），没有点过任何学校的登录按钮。
+- 证据按可信度综合：原生 `autocomplete`；关联 `label`、`aria-label`、`aria-labelledby`、`aria-describedby`；`placeholder` / `title`；`name` / `id`；同一表单、字段顺序、Sign in 标题 / 按钮 / Forgot password 之类上下文。规则和出处见 [AUTOFILL.md](AUTOFILL.md)。
+- 不依赖每校的固定元素路径。改 `id`、改 class、改包装层，只要页面上还保留这些语义线索，仍能识别。
+- 明确排除注册、确认密码/新密码、OTP、搜索框、订阅框；密码框的 `type=password` 也只是证据之一。有两个同样可信的登录表单时不会猜。
+- 有页面验证码 / 2FA / 申请人身份选择 / 邮件里的 Magic Link 时仍要你操作。
+- 如果页面输入框没有任何 label、ARIA、placeholder、autocomplete 或可读上下文（纯图形控件），会保守地不填并提示，不会用站点 selector 去赌。
 
-### 直接登录会自动保存吗？
+### 补充登录信息怎么填
 
-**不会。** 在系统 Chrome 或其他浏览器里登录，本 App 读不到那些输入；在 App 的内置浏览器里，当前版本也只是（对 3 个试点）自动填，**不会捕获你新输入的用户名 / 密码，也不会自动写回保险箱**。Chrome 自己的「保存密码」提示属于 Chrome 密码管理器，和本 App 的保险箱是两套独立存储。要保存：回到学校卡片手动填 用户名 / 密码；或用下面的 Chrome CSV 导入。
+解锁后，每张学校卡片多了一个「补充登录信息」文本框，一行一项，写成 `页面字段名 = 值`。例如页面问 `City of Birth`，就写 `City of Birth = 你的出生城市`；需要 HKID 时写 `HKID = …`。保存时和密码一样在主密码加密里；二维码分享也带上它，Chrome CSV 导入不会带。
+
+填入时按页面标签匹配（忽略大小写、空白、标点），不是按学校或第几个输入框写死。这个区域只补充「申请号 / 学号」以外的字段；`extra` 仍用于学号/申请号。
+
+**直接登录会自动保存吗？** 不会。自动填不会捕获你新输入的账号，也不会写回保险箱；要保存请回卡片手动填，或用 Chrome CSV。在系统 Chrome 里登录，本 App 更读不到那些输入。Chrome 自己的「保存密码」是另一套独立存储。
+
+### 域名与隐私
+
+- 只有当前主机属于该学校的允许域名（如 `*.hku.hk`、`*.ust.hk`、`*.ucl.ac.uk`；UCL 登录跳转的 `uclb2cprod.b2clogin.com` 也是逐校确认后单独加的）才注入。UCL 的 B2C 域名只对 UCL 生效。
+- 自动填域名与「从 Chrome 导入时匹配学校」的域名分开维护；不把 `okta.com` 等共享厂商域名加入。
+- 填入只发生在 App 自己的内置浏览器。系统 Chrome、华为浏览器、Safari 不会被填；别把账号密码写到别处。
+- 所有值只在当前 WebView 页面内存中使用；不联网、不上传、不写入日志。自动填不会自动保存你在网页里输入的账号，也不会自动提交。
+- 实测都用假账号；没有登录提交或访问真实申请账户。
 
 ## 四、从 Chrome 密码管理器导入 CSV（1.2.0 新增）
 
@@ -91,7 +93,7 @@ Chrome / Google Password Manager（以及 Edge 等同类格式）导出的 CSV �
    - 导入完成后建议把这条明文 CSV 从手机删除（Chrome 导出的是未加密 CSV；App 只在本地读它，不上传）。
 5. 源码 / 导入逻辑：`assets/index.html` 里 `parseChromeCsv` / `buildChromeImportModel`；不会联网。
 
-**注意：** 本功能只在 Android APK 1.2.0 里；网页版 PWA 尚未加这个按钮。Chrome 自己的密码管理器（手机 / 电脑）与这个 App 的保险箱是两套独立存储，互相不会自动同步；CSV 导入只是把 Chrome 的账号复制过来。
+**注意：** 本功能从 Android APK 1.2.0 起提供（1.3.0 也保留）；网页版 PWA 尚未加这个按钮。Chrome 自己的密码管理器（手机 / 电脑）与这个 App 的保险箱是两套独立存储，互相不会自动同步；CSV 导入只是把 Chrome 的账号复制过来。
 官方说明：https://support.google.com/chrome/answer/13068232
 
 ## 五、面对面扫码分享（1.1.0 新增）
@@ -110,7 +112,7 @@ Chrome / Google Password Manager（以及 Edge 等同类格式）导出的 CSV �
 
 - 扫不了时：可以 **从相册选二维码**，或展开「手动粘贴分享码」把对方屏幕上的码文本粘进来。
 - 相机权限：只在扫二维码时请求；拒绝后仍可用相册/手动粘贴。
-- 分享内容包含：**邮箱、用户名、密码、申请号/学号**；**不含备注**。
+- 分享内容包含：**邮箱、用户名、密码、申请号/学号、补充登录信息**；**不含备注**。
 - 最后一步的「密码码」是一次性对话框状态；关闭对话框后本次会话失效，再扫旧码无法再解出内容。
 
 ### 密码学与防中间人
@@ -141,6 +143,8 @@ Chrome / Google Password Manager（以及 Edge 等同类格式）导出的 CSV �
 | Android 14 模拟器安装、启动、34 个卡片 | ✅ |
 | **全量 34 个「打开登录」入口** | ✅ 最终 34/34 有内容；5 个链接已修（College Board / UCLA / UNC / UVA / UCL）。逐校结果见 `LOGIN-TEST.md` |
 | 1.1.0 最终全量复测 | ✅ 34/34 loaded，0 suspicious，0 challenge（UVA 等 Cloudflare 约 22 秒后通过） |
+| **v1.3.0 通用字段识别回归** | ✅ 32/32 headless Chrome DOM 用例：改 id/class、去掉 id、ARIA/placeholder、Shadow DOM、同源 iframe、延迟插入、React 式重渲染清空后重填、两步登录、误导 aria-label、多个登录方式、注册/OTP/搜索等反例 |
+| **v1.3.0 34 入口自动填** | ✅ **24** 个已填邮箱/用户名/申请号 + 密码；**1** 个 College Board 先填邮箱第一步；**1** 个 UCL 停在你选登录方式；**7** 个入口页没有可识别登录入口；**1** 个 UCAS 实测时站点维护。逐校明细见 `LOGIN-TEST.md` |
 | **Chrome CSV 导入（1.2.0）** | ✅ 含引号 / 换行的 5 列 CSV 可解析；匹配 4 所学校、忽略 1 条 Google；username 写入用户名、邮箱自动推断、note 写入备注；已有学校默认不勾，勾选后经确认才覆盖；在 headless Chrome 和 Android 14 WebView 113 均通过 |
 | 设置主密码 → 保存假账号 → localStorage 无明文 | ✅（只有 salt/iv/ct） |
 | UC Application 登录页（含自动点出 Sign in 弹层）自动填 | ✅ 字段值匹配，页面内可见 |
@@ -164,16 +168,17 @@ Chrome / Google Password Manager（以及 Edge 等同类格式）导出的 CSV �
 - `src/io/github/jeremywang01/applyvault/MainActivity.java`：保险箱 WebView（`https://appassets.androidplatform.net/index.html` 由 shouldInterceptRequest 从 assets 返回）、桥接（openLogin / copyText / exportBackup）、文件选择、确认框、相机权限桥接。
 - `src/io/github/jeremywang01/applyvault/BrowserActivity.java`：内置浏览器、地址栏、白名单、自动填注入、重填、↗ 系统浏览器。
 - `assets/index.html`：网页版页面 + Android 适配（识别 `window.AndroidVault`）；含二维码分享状态机、Chrome CSV 导入。
-- `assets/autofill.js`：三所学校的精确 selector 和 500ms 轮询（最多 20s）。
+- `assets/autofill.js`：通用语义字段识别（autocomplete、label/ARIA、上下文打分、配对）、MutationObserver、两步登录、登录入口跳转；不包含按学校写的元素 selector。设计与出处见 [AUTOFILL.md](AUTOFILL.md)。
+- `tests/autofill-tests.html` + `tests/run-tests.sh`：真实 headless Chrome DOM 的 32 个回归场景（改 id/class、Shadow DOM、iframe、动态插入、反例、重试等）。
 - `assets/qrcode.js`（qrcode-generator，MIT）+ `assets/jsQR.js`（jsQR，Apache-2.0）：本地 QR 生成/解码；无网络依赖。
 - `res/xml/network_security_config.xml` + `res/raw/sectigo_public_server_auth_root_r46.pem` + `res/raw/sectigo_public_server_auth_ca_ov_r36.pem`：Sectigo 公共 CA（KCL / UCL evision）。
 - 构建（不需要 Gradle）：
   ```bash
   cd android
-  ./build.sh release   # 生成 dist/ApplyVault-1.2.0.apk
+  ./build.sh release   # 生成 dist/ApplyVault-1.3.0.apk
   ./build.sh debug     # 生成带 android:debuggable 的调试包
   ```
   需要 `ANDROID_HOME`、build-tools 36、platform android-34、JDK；`javac` 以 `-source 8 -target 8` 编译。
 - 签名密钥：`keystore/applyvault-release.jks`（密码在 `keystore/applyvault-release.pass`，权限 600）。**不要把 keystore 和密码放到公开仓库/聊天里。**
 - 签名证书 SHA-256：`3C:89:99:36:64:51:79:8B:4A:92:A2:B9:FC:8B:55:0E:BC:4F:68:C0:41:C3:75:A7:20:8C:0F:8A:B3:CA:D7:BE`
-- APK SHA-256：见本文件开头（`android/dist` 与根目录 `ApplyVault-Android-1.2.0.apk` 相同）。
+- APK SHA-256：见本文件开头（`android/dist` 与根目录 `ApplyVault-Android-1.3.0.apk` 相同）。

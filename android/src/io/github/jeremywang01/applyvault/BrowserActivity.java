@@ -30,10 +30,14 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import org.json.JSONObject;
+import org.json.JSONArray;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 
 public class BrowserActivity extends Activity {
     private static final String EXTRA_ID = "school_id";
@@ -43,8 +47,10 @@ public class BrowserActivity extends Activity {
     private static final String EXTRA_EMAIL = "cred_email";
     private static final String EXTRA_PASSWORD = "cred_password";
     private static final String EXTRA_EXTRA = "cred_extra";
+    private static final String EXTRA_ANSWERS = "cred_answers";
     private static final String EXTRA_AUTOFILL = "autofill";
     private static final String EXTRA_UNLOCKED = "unlocked";
+    private static final String EXTRA_ALLOWED_DOMAINS = "allowed_domains";
 
     private static final int COLOR_NORMAL = 0xFF475569;
     private static final int COLOR_OK = 0xFF047857;
@@ -64,15 +70,21 @@ public class BrowserActivity extends Activity {
     private String email = "";
     private String password = "";
     private String extra = "";
+    private String answersJson = "[]";
     private boolean unlocked = false;
     private boolean autoFillWanted = false;
     private boolean pilot = false;
     private boolean autoFillSession = false;
     private String fillScript;
+    private int navGeneration = 0;
+    private int fillSequence = 0;
+    private String fillToken = "";
+    private final List<String> allowedDomains = new ArrayList<>();
 
     public static Intent createIntent(Context context, String id, String url, String label,
                                       String username, String email, String password, String extra,
-                                      boolean autoFill, boolean unlocked) {
+                                      String answersJson, boolean autoFill, boolean unlocked,
+                                      String allowedDomains) {
         Intent intent = new Intent(context, BrowserActivity.class);
         intent.putExtra(EXTRA_ID, id);
         intent.putExtra(EXTRA_URL, url);
@@ -81,8 +93,10 @@ public class BrowserActivity extends Activity {
         intent.putExtra(EXTRA_EMAIL, email);
         intent.putExtra(EXTRA_PASSWORD, password);
         intent.putExtra(EXTRA_EXTRA, extra);
+        intent.putExtra(EXTRA_ANSWERS, answersJson);
         intent.putExtra(EXTRA_AUTOFILL, autoFill);
         intent.putExtra(EXTRA_UNLOCKED, unlocked);
+        intent.putExtra(EXTRA_ALLOWED_DOMAINS, allowedDomains);
         return intent;
     }
 
@@ -97,9 +111,18 @@ public class BrowserActivity extends Activity {
         email = safe(in.getStringExtra(EXTRA_EMAIL));
         password = safe(in.getStringExtra(EXTRA_PASSWORD));
         extra = safe(in.getStringExtra(EXTRA_EXTRA));
+        answersJson = safe(in.getStringExtra(EXTRA_ANSWERS));
+        if (answersJson.isEmpty()) answersJson = "[]";
         autoFillWanted = in.getBooleanExtra(EXTRA_AUTOFILL, false);
         unlocked = in.getBooleanExtra(EXTRA_UNLOCKED, false);
-        pilot = isPilot(schoolId);
+        String domainsCsv = safe(in.getStringExtra(EXTRA_ALLOWED_DOMAINS));
+        if (!domainsCsv.isEmpty()) {
+            for (String d : domainsCsv.split(",")) {
+                String v = d.trim().toLowerCase(Locale.US);
+                if (!v.isEmpty()) allowedDomains.add(v);
+            }
+        }
+        pilot = !allowedDomains.isEmpty();
         autoFillSession = autoFillWanted && pilot;
 
         if (!(startUrl.startsWith("https://") || startUrl.startsWith("http://"))) {
@@ -226,7 +249,7 @@ public class BrowserActivity extends Activity {
                     return;
                 }
                 autoFillSession = true;
-                startFill();
+                startFill(navGeneration);
             }
         });
         statusRow.addView(retryView);
@@ -270,6 +293,26 @@ public class BrowserActivity extends Activity {
             @Override
             public void onPageStarted(WebView view, String url, Bitmap favicon) {
                 if (url != null) urlView.setText(displayUrl(url));
+                // The old document can still run timers while the new page is
+                // loading. Invalidate its report token immediately and give
+                // the new document several chances to initialize. Waiting
+                // only for onPageFinished loses pages (CityU, PolyU) whose
+                // load event never completes.
+                navGeneration++;
+                fillToken = "";
+                if (autoFillSession && pilot && isAllowedHost(url)) {
+                    scheduleFill(url, navGeneration, 250);
+                    scheduleFill(url, navGeneration, 1100);
+                    scheduleFill(url, navGeneration, 2800);
+                    scheduleFill(url, navGeneration, 6500);
+                }
+            }
+
+            @Override
+            public void onPageCommitVisible(WebView view, String url) {
+                if (autoFillSession && pilot && isAllowedHost(url)) {
+                    scheduleFill(url, navGeneration, 60);
+                }
             }
 
             @Override
@@ -277,10 +320,9 @@ public class BrowserActivity extends Activity {
                 if (url != null) urlView.setText(displayUrl(url));
                 if (autoFillSession && pilot) {
                     if (isAllowedHost(url)) {
-                        startFill();
+                        scheduleFill(url, navGeneration, 60);
                     } else {
-                        setStatus("当前域名不在自动填白名单，未填入账号。可用右上角 ↗ 去系统浏览器。", COLOR_WARN);
-                        autoFillSession = false;
+                        setStatus("当前域名不在自动填白名单，未填入账号。如果页面跳回学校域名会再尝试；也可用右上角 ↗ 去系统浏览器。", COLOR_WARN);
                     }
                 }
             }
@@ -362,13 +404,13 @@ public class BrowserActivity extends Activity {
         if (!unlocked) {
             setStatus("保险箱未解锁：本次不会自动填。请返回解锁后再点「打开登录」。", COLOR_WARN);
         } else if (!pilot) {
-            setStatus("这所学校尚未适配自动填。可以浏览登录页，或点右上角 ↗ 用系统浏览器。", COLOR_NORMAL);
+            setStatus("这所学校没有配置可自动填写的登录域名。可以浏览登录页，或点右上角 ↗ 用系统浏览器。", COLOR_NORMAL);
         } else if (!autoFillWanted) {
             setStatus("还没有保存邮箱 / 密码：本次不会自动填。请返回填写后再试。", COLOR_WARN);
         } else if (!isAllowedHost(startUrl)) {
             setStatus("当前域名不在自动填白名单（只对 " + allowedHostLabel() + " 生效）。", COLOR_WARN);
         } else {
-            setStatus("自动填试点：将尝试填入邮箱和密码，不会自动提交。请核对域名后手动点登录。", COLOR_NORMAL);
+            setStatus("自动填：会通用识别登录框并填入已保存的邮箱/用户名和密码（不会自动提交）。如果这是入口页，请点页内的 Sign in / Login，出现登录表单后会自动填。", COLOR_NORMAL);
         }
     }
 
@@ -378,12 +420,24 @@ public class BrowserActivity extends Activity {
         statusView.setTextColor(color);
     }
 
-    private void startFill() {
+    private void scheduleFill(final String expectedUrl, final int generation, final long delayMs) {
+        if (webView == null) return;
+        webView.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (webView == null || generation != navGeneration || !autoFillSession || !pilot) return;
+                String current = webView.getUrl();
+                if (current == null || !isAllowedHost(current) || !isAllowedHost(expectedUrl)) return;
+                startFill(generation);
+            }
+        }, delayMs);
+    }
+
+    private void startFill(int generation) {
         if (webView == null) return;
         String current = webView.getUrl();
         if (!autoFillWanted || !pilot || !isAllowedHost(current)) {
             setStatus("当前域名不在自动填白名单，未填入账号。", COLOR_WARN);
-            autoFillSession = false;
             return;
         }
         try {
@@ -395,6 +449,13 @@ public class BrowserActivity extends Activity {
             payload.put("email", email);
             payload.put("password", password);
             payload.put("extra", extra);
+            fillToken = schoolId + ":" + generation + ":" + (++fillSequence);
+            payload.put("token", fillToken);
+            try { payload.put("answers", new JSONArray(answersJson)); }
+            catch (Exception e) { payload.put("answers", new JSONArray()); }
+            JSONArray domains = new JSONArray();
+            for (String d : allowedDomains) domains.put(d);
+            payload.put("domains", domains);
 
             String quoted = JSONObject.quote(payload.toString());
             webView.evaluateJavascript(fillScript + "\n;window.__applyVaultFill(" + quoted + ");", null);
@@ -415,12 +476,9 @@ public class BrowserActivity extends Activity {
         }
     }
 
-    private static boolean isPilot(String id) {
-        return "ucapp".equals(id) || "commonapp".equals(id) || "kcl".equals(id);
-    }
-
-    private static String allowedHostLabel() {
-        return "apply.universityofcalifornia.edu / apply.commonapp.org / apply.kcl.ac.uk";
+    private String allowedHostLabel() {
+        if (allowedDomains.isEmpty()) return "未配置";
+        return TextUtils.join(" / ", allowedDomains);
     }
 
     private boolean isAllowedHost(String url) {
@@ -429,9 +487,11 @@ public class BrowserActivity extends Activity {
             Uri uri = Uri.parse(url);
             if (!"https".equals(uri.getScheme())) return false;
             String host = uri.getHost();
-            if ("ucapp".equals(schoolId)) return "apply.universityofcalifornia.edu".equalsIgnoreCase(host);
-            if ("commonapp".equals(schoolId)) return "apply.commonapp.org".equalsIgnoreCase(host);
-            if ("kcl".equals(schoolId)) return "apply.kcl.ac.uk".equalsIgnoreCase(host);
+            if (host == null) return false;
+            host = host.toLowerCase(Locale.US);
+            for (String domain : allowedDomains) {
+                if (host.equals(domain) || host.endsWith("." + domain)) return true;
+            }
             return false;
         } catch (Exception e) {
             return false;
@@ -470,18 +530,30 @@ public class BrowserActivity extends Activity {
 
     private final class BrowserBridge {
         @JavascriptInterface
-        public void reportFill(final String state, final String detail) {
+        public void reportFill(final String state, final String detail, final String token) {
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                    autoFillSession = false;
+                    // A page can still have timers from the previous document.
+                    // Ignore reports that do not belong to the current injection.
+                    if (!autoFillSession) return;
+                    if (token == null || !token.equals(fillToken)) return;
                     if ("ok".equals(state)) {
+                        autoFillSession = false;
                         String d = TextUtils.isEmpty(detail) ? "邮箱和密码" : detail;
                         setStatus("✅ 已自动填入：" + d + "。请检查后手动点登录 — 本应用不会自动提交。", COLOR_OK);
+                    } else if ("step".equals(state)) {
+                        setStatus("已自动填入：" + safe(detail) + "。请点页面上的「下一步 / 继续」；出现密码框后会自动继续。", COLOR_NORMAL);
                     } else if ("partial".equals(state)) {
-                        setStatus("已自动填入部分内容：" + safe(detail) + "。请手动补全另一个输入框。", COLOR_WARN);
-                    } else {
-                        setStatus("没有找到登录框。可能页面已改版或需要单点登录。可以点「重填」或右上角 ↗ 用系统浏览器。", COLOR_WARN);
+                        setStatus("自动填没有完成：" + safe(detail) + "。请检查或在保险箱补充后点「重填」。", COLOR_WARN);
+                    } else if ("blocked".equals(state)) {
+                        setStatus("自动填已暂停：" + safe(detail) + "。请手动处理或点「重填」；不会自动提交。", COLOR_WARN);
+                    } else if ("opening".equals(state)) {
+                        String d = safe(detail);
+                        if (d.length() > 42) d = d.substring(0, 42) + "…";
+                        setStatus("已发现登录入口「" + d + "」，正在前往并识别表单…", COLOR_NORMAL);
+                    } else if ("notfound".equals(state)) {
+                        setStatus("这一页还没找到登录框。如果这是入口/说明页，请点页内的 Sign in / Login / My Status；出现登录表单后会自动再识别。也可以点「重填」或右上角 ↗。", COLOR_WARN);
                     }
                 }
             });

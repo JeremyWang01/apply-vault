@@ -12,13 +12,14 @@
 
 ## Android APK 版（HarmonyOS 7 / 卓易通）
 
-最新 **1.2.0**（2026-12-25）：
+最新 **1.3.0**（2026-12-25）：
 
-- 文件：`ApplyVault-Android-1.2.0.apk`（根目录） · **在线下载**：https://jeremywang01.github.io/apply-vault/ApplyVault-Android-1.2.0.apk
-- 沿用本页 34 个入口和同一套加密；**内置浏览器**打开登录页，对 **UC Application / Common App / King's Apply (KCL)** 试点自动填「邮箱 + 密码」（不会自动提交）
-- **新增 Chrome 密码 CSV 导入**：支持从 Chrome / Google Password Manager 导出的 `Chrome Passwords.csv`，`username` 会写入「用户名」；按 34 个申请入口域名匹配，已有内容默认不勾选。直接登录不会自动保存到本 App（见 `android/README.md`）
-- **新增面对面扫码分享**：3 步二维码 + 8 位安全码，ECDH P-256 + HKDF-SHA256 + AES-256-GCM，全程本地、不经服务器
-- 34 个登录入口已全量测试，修好了 College Board / UCLA / UNC / UVA / UCL 五个链接（详见 `android/LOGIN-TEST.md`）
+- 文件：`ApplyVault-Android-1.3.0.apk`（根目录） · **在线下载**：https://jeremywang01.github.io/apply-vault/ApplyVault-Android-1.3.0.apk
+- **全部 34 个入口都接入通用自动填**（实测 24 个直接填好，另有 1 个两步、1 个等你选登录方式）：内置浏览器用标签、ARIA、autocomplete、表单上下文来识别邮箱/用户名/申请号/密码，**不写每校 XPath 或 CSS selector**；改 class/id/包装层后仍能读。不会自动提交
+- 入口页会尝试打开可见的 Sign in / Login / My Status；多个登录方式（如 UCL 的三种身份）由你选。页面需要验证码 / 2FA / 手动选择时不会绕过
+- 新增「补充登录信息」（字段名 = 值），用于出生城市、HKID 等额外登录问题；旧记录不用迁移
+- 保留 **Chrome 密码 CSV 导入**、**面对面扫码分享**（ECDH P-256 + HKDF-SHA256 + AES-256-GCM，全程本地）
+- 34 个登录入口已全量实测；早期修复的 College Board / UCLA / UNC / UVA / UCL 链接仍有效（详见 `android/LOGIN-TEST.md`，源码参考见 `android/AUTOFILL.md`）
 - 安装：传到手机 → 卓易通 → 我的 → 文件互传 → 选择 APK
 - 完整说明 / 测试记录 / 安全边界：[`android/README.md`](android/README.md)
 - 旧网页版数据不会自动进 APK：在网页版「导出加密备份」→ 传 JSON 到手机 → APK 里「导入备份」→ 输入旧主密码

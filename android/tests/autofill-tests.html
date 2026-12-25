@@ -1,0 +1,192 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Apply Vault autofill tests</title>
+<style>
+  body { font: 14px/1.45 system-ui,sans-serif; margin: 20px; }
+  #host input { display: block; width: 220px; height: 28px; margin: 4px 0 10px; }
+  #summary { white-space: pre-wrap; font-weight: 600; }
+  #fail { color: #b91c1c; }
+</style>
+<main>
+  <h1>Apply Vault autofill tests</h1>
+  <p>Loads <code>../assets/autofill.js</code>. Uses fake values only. The script reads the page DOM, never a site selector registry.</p>
+  <div id="summary">Running…</div>
+  <p>See <code>tests/README.md</code> for the headless Chrome command.</p>
+  <div id="host"></div>
+</main>
+<script src="../assets/autofill.js"></script>
+<script>
+(async function () {
+  'use strict';
+  var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  var host = document.getElementById('host');
+  var base = {username: 'alice', email: 'alice@example.com', password: 'Secret!42',
+              extra: 'APP-123', answers: [{label: 'City of Birth', value: 'Oslo'}],
+              domains: ['example.test']};
+  var reports = [];
+  window.AndroidBrowser = {reportFill: function (state, detail, token) {
+    reports.push({state: state, detail: detail, token: token});
+  }};
+
+  function values() {
+    return Array.prototype.map.call(host.querySelectorAll('input'), function (e) { return e.value; });
+  }
+  function empty() { window.__applyVaultStop(); host.innerHTML = ''; reports = []; try { sessionStorage.clear(); } catch (e) {} }
+
+  var passed = 0, failed = [];
+  async function run(test) {
+    empty();
+    var p = Object.assign({}, base, test.payload || {});
+    if (test.setup) await test.setup(host, p); else host.innerHTML = test.html;
+    await sleep(test.before || 20);
+    window.__applyVaultFill(p);
+    await sleep(test.wait || 800);
+    var state = (window.__avFillState || {}).state;
+    var detail = (window.__avFillState || {}).detail;
+    var vals = test.values ? test.values(host) : values();
+    var ok = false, why = '';
+    try { ok = !!test.check({state: state, detail: detail, vals: vals, reports: reports, host: host, payload: p}); }
+    catch (e) { why = String(e && e.stack || e); }
+    if (ok) passed++; else { failed.push(test.name + ' — state=' + state + ', detail=' + detail +
+      ', vals=' + JSON.stringify(vals) + (why ? ', ' + why : '')); }
+    if (test.after) { try { await test.after(host, p); } catch (e) {} }
+  }
+  function filled(valuesWanted) {
+    return function (r) {
+      return r.state === 'ok' && valuesWanted.every(function (v, i) { return r.vals[i] === v; });
+    };
+  }
+  function notFilled() { return function (r) { return r.state !== 'ok' && r.state !== 'step'; }; }
+
+  var cases = [
+    {name: 'simple labelled login', html:
+      '<form><h1>Sign in</h1><label>Username<input></label><label>Password<input type="password"></label><button>Sign in</button></form>',
+      check: filled(['alice', 'Secret!42'])},
+    {name: 'renamed ids/classes and different wrapper still works', html:
+      '<section><div><form><h2>Log in</h2><div><label for="x77">Email or username</label><input id="x77" class="q8"></div><div><label for="q54">Password</label><input id="q54" type="password" class="zz"></div><button type="submit"><span>Log in</span></button></form></div></section>',
+      check: filled(['alice@example.com', 'Secret!42'])},
+    {name: 'visible email label beats autocomplete=username', html:
+      '<form><h1>Sign in</h1><label>Email Address<input type="text" autocomplete="username"></label><label>Password<input type="password" autocomplete="current-password"></label><button>Sign in</button></form>',
+      check: filled(['alice@example.com', 'Secret!42'])},
+    {name: 'HKU blur uppercases username (no synthetic blur)', html:
+      '<form><h1>Login</h1><label>Username 用戶名稱<input name="username" onblur="this.value=this.value.toUpperCase()"></label><label>Password 密碼<input type="password" name="password"></label><button>Sign in</button></form>',
+      check: filled(['alice', 'Secret!42'])},
+    {name: 'show-password toggle: type=text with password label', html:
+      '<form><h1>Sign in</h1><label>Email<input type="email" autocomplete="username"></label><label>Password<input type="text" aria-label="Password" name="Passwd"></label><button>Sign in</button></form>',
+      check: filled(['alice@example.com', 'Secret!42'])},
+    {name: 'login password marked autocomplete=new-password like UC Application', html:
+      '<form><h2>Sign in to your account</h2><label>Email address *<input type="text" autocomplete="off"></label><label>Password *<input type="password" autocomplete="new-password"></label><button>Sign in</button></form>',
+      check: filled(['alice@example.com', 'Secret!42'])},
+    {name: 'email with name@company.com placeholder is not a company field', html:
+      '<form id="localAccountForm"><h2>Sign in with your personal email address</h2><input type="text" id="email" name="Personal email address" placeholder="name@company.com" aria-label="Personal email address" title="Please enter a valid personal email address"><input type="password" id="password" placeholder="password" aria-label="Password" autocomplete="current-password"><button>Sign in with Email</button></form>',
+      check: filled(['alice@example.com', 'Secret!42'])},
+    {name: 'do not fill signup', html:
+      '<form><h1>Create account</h1><label>Email<input type="email"></label><label>Password<input type="password"></label><label>Confirm password<input type="password"></label><button>Create account</button></form>',
+      check: notFilled()},
+    {name: 'do not fill signup even with a sign-in footer link', html:
+      '<form><h1>Create account</h1><label>Email<input type="email"></label><label>Password<input type="password"></label><label>Confirm password<input type="password"></label><button>Create account</button><a href="#">Already have an account? Sign in</a></form>',
+      check: notFilled()},
+    {name: 'do not fill newsletter', html:
+      '<form><h1>Newsletter</h1><label>Email address<input type="email"></label><button>Subscribe</button></form>',
+      check: notFilled()},
+    {name: 'do not fill password reset', html:
+      '<form><h1>Reset password</h1><label>Email address<input type="email"></label><button>Send reset link</button></form>',
+      check: notFilled()},
+    {name: 'do not fill OTP or an earlier email on the OTP page', html:
+      '<form><h1>Sign in</h1><label>Email<input type="email"></label><label>Verification code<input autocomplete="one-time-code"></label><button>Verify</button></form>',
+      check: notFilled()},
+    {name: 'hidden decoy form, visible login', html:
+      '<form style="display:none"><label>Email<input type="email"></label><label>Password<input type="password"></label></form><form><h1>Sign in</h1><label>Email<input type="email"></label><label>Password<input type="password"></label><button>Sign in</button></form>',
+      values: function (h) { return [h.querySelectorAll('input')[2].value, h.querySelectorAll('input')[3].value]; },
+      check: filled(['alice@example.com', 'Secret!42'])},
+    {name: 'two equally plausible login forms are not guessed', html:
+      '<form><h1>Sign in</h1><label>Email<input type="email"></label><label>Password<input type="password"></label><button>Sign in</button></form><form><h1>Sign in</h1><label>Email<input type="email"></label><label>Password<input type="password"></label><button>Sign in</button></form>',
+      check: notFilled()},
+    {name: 'generic unlabeled text input before password (base heuristic)', html:
+      '<form><h1>Sign in</h1><input name="x"><input type="password" name="pwd"><button>Sign in</button></form>',
+      check: filled(['alice', 'Secret!42'])},
+    {name: 'user content is never overwritten', html:
+      '<form><h1>Sign in</h1><label>Email<input type="email" value="bob@example.com"></label><label>Password<input type="password"></label><button>Sign in</button></form>',
+      check: function (r) { return r.state !== 'ok' && r.vals[0] === 'bob@example.com' && r.vals[1] === ''; }},
+    {name: 'UCLA-style Application ID + City of Birth are not password', html:
+      '<form><h1>Application Portal Login</h1><label>Application ID:<input type="password"></label><label>City of Birth:<input type="password"></label><button>Login</button></form>',
+      check: filled(['APP-123', 'Oslo'])},
+    {name: 'missing stored application ID is reported, not replaced by email', setup: function (h) {
+      h.innerHTML = '<form><h1>Application Portal Login</h1><label>Application ID:<input type="password"></label><label>City of Birth:<input type="password"></label><button>Login</button></form>';
+    }, payload: {extra: ''}, check: function (r) { return r.state === 'partial' && r.vals[0] === '' && /申请号/.test(r.detail) && r.vals[1] === 'Oslo'; }},
+    {name: 'username-only sign-in step', html:
+      '<form><h1>Sign in</h1><label>Email address<input type="email"></label><button>Next</button></form>',
+      check: function (r) { return r.state === 'step' && r.detail === '邮箱' && r.vals[0] === 'alice@example.com'; }},
+    {name: 'single generic text box with no login context is not filled', html:
+      '<form><h1>Your profile</h1><label>Nickname<input></label><button>Save</button></form>',
+      check: function (r) { return r.state !== 'step' && r.vals[0] === ''; }},
+    {name: 'same-document two-step: email then password', html:
+      '<form id="s"><h1>Sign in</h1><label>Email<input type="email"></label><button>Next</button></form>',
+      wait: 500,
+      check: function (r) { return r.state === 'step' && r.vals[0] === 'alice@example.com'; },
+      after: async function (h) {
+        h.innerHTML = '<form><h1>Welcome back</h1><label>Password<input type="password"></label><button>Sign in</button></form>';
+        await sleep(800);
+        var v = h.querySelector('input').value;
+        if (v !== 'Secret!42') failed.push('two-step password did not fill: ' + v);
+      }},
+    {name: 'late-inserted login modal is found by MutationObserver', setup: async function (h) {
+      h.innerHTML = '<button type="button" id="b">Sign in</button><div id="slot"></div>';
+      setTimeout(function () { document.getElementById('slot').innerHTML = '<div role="dialog"><h2>Sign in</h2><label>Email<input type="email"></label><label>Password<input type="password"></label><button>Sign in</button></div>'; }, 450);
+    }, wait: 1600, check: function (r) { return r.vals[0] === 'alice@example.com' && r.vals[1] === 'Secret!42'; }},
+    {name: 'clear sign-in control opens a hidden modal and then fills', setup: async function (h) {
+      h.innerHTML = '<button type="button" id="open-login">Sign in</button><div id="modal" style="display:none"><form><h1>Sign in</h1><label>Email<input type="email"></label><label>Password<input type="password"></label><button>Sign in</button></form></div>';
+      document.getElementById('open-login').addEventListener('click', function () { document.getElementById('modal').style.display = 'block'; });
+    }, wait: 1900, check: function (r) { return r.vals[0] === 'alice@example.com' && r.vals[1] === 'Secret!42' && r.reports.some(function (x) { return x.state === 'opening'; }); }},
+    {name: 'sign-in control with late-bound handler is retried after cooldown', setup: async function (h) {
+      h.innerHTML = '<button type="button" id="open-late">Sign in</button><div id="late-modal" style="display:none"><form><h1>Sign in</h1><label>Email<input type="email"></label><label>Password<input type="password"></label><button>Sign in</button></form></div>';
+      setTimeout(function () { document.getElementById('open-late').addEventListener('click', function () { document.getElementById('late-modal').style.display = 'block'; }); }, 1200);
+    }, wait: 4700, check: function (r) { return r.vals[0] === 'alice@example.com' && r.vals[1] === 'Secret!42'; }},
+    {name: 'misleading aria-label does not beat visible Visit text (UF)', setup: function (h) {
+      window.__wrongClick = 0;
+      h.innerHTML = '<main><a href="#" aria-label="Check Status Link" onclick="window.__wrongClick++;return false">VISIT &amp; EVENTS</a></main>';
+    }, wait: 1200, check: function (r) { return window.__wrongClick === 0 && r.state !== 'step' && r.state !== 'blocked'; }},
+    {name: 'multiple login-method choices are not guessed', setup: function (h) {
+      window.__methodClicks = 0;
+      h.innerHTML = '<main><fieldset><legend>Choose your login method</legend><button type="button" onclick="window.__methodClicks++">Staff and Students Login</button><button type="button" onclick="window.__methodClicks++">UCAS and DfE Applicants Login</button><button type="button" onclick="window.__methodClicks++">Clearing, Postgraduate and Affiliate Applicants Login</button></fieldset></main>';
+    }, wait: 1500, check: function (r) { return r.state === 'blocked' && window.__methodClicks === 0 && /多个登录入口/.test(r.detail); }},
+    {name: 'login help and setup links are not login entries', setup: function (h) {
+      window.__infoClicks = 0;
+      h.innerHTML = '<main><button type="button" onclick="window.__infoClicks++">About your University Login</button><button type="button" onclick="window.__infoClicks++">Set up your University Login</button><button type="button" onclick="window.__infoClicks++">Login help</button></main>';
+    }, wait: 1200, check: function (r) { return window.__infoClicks === 0 && r.state !== 'blocked' && r.state !== 'step'; }},
+    {name: 'shadow DOM login', setup: function (h) {
+      var shost = document.createElement('div'); h.appendChild(shost);
+      var sr = shost.attachShadow({mode: 'open'});
+      sr.innerHTML = '<form><h1>Sign in</h1><label>Username<input></label><label>Password<input type="password"></label><button>Sign in</button></form>';
+    }, values: function () { return Array.prototype.map.call(host.querySelector('div').shadowRoot.querySelectorAll('input'), function (e) { return e.value; }); },
+      check: filled(['alice', 'Secret!42'])},
+    {name: 'same-origin iframe login', setup: async function (h) {
+      var ifr = document.createElement('iframe'); ifr.srcdoc = '<form><h1>Sign in</h1><label>Email<input type="email"></label><label>Password<input type="password"></label><button>Sign in</button></form>';
+      h.appendChild(ifr); await new Promise(function (r) { ifr.onload = r; });
+    }, wait: 1000, values: function () { return Array.prototype.map.call(host.querySelector('iframe').contentDocument.querySelectorAll('input'), function (e) { return e.value; }); },
+      check: filled(['alice@example.com', 'Secret!42'])},
+    {name: 'a framework clearing a field once is recovered', setup: function (h) {
+      h.innerHTML = '<form><h1>Sign in</h1><label>Email<input type="email" id="e"></label><label>Password<input type="password"></label><button>Sign in</button></form>';
+      var e = h.querySelector('#e'), once = false;
+      e.addEventListener('input', function () { if (!once) { once = true; setTimeout(function () { e.value = ''; }, 80); } });
+    }, wait: 1400, check: function (r) { return r.state === 'ok' && r.vals[0] === 'alice@example.com' && r.vals[1] === 'Secret!42'; }},
+    {name: 'aria-only labels', html:
+      '<form><h1>Sign in</h1><input aria-label="User name"><input type="password" aria-label="Password"><button>Sign in</button></form>',
+      check: filled(['alice', 'Secret!42'])},
+    {name: 'placeholder-only labels', html:
+      '<form><h1>Log in</h1><input placeholder="Email address"><input type="password" placeholder="Password"><button>Log in</button></form>',
+      check: filled(['alice@example.com', 'Secret!42'])}
+  ];
+
+  var only = new URLSearchParams(location.search).get('only');
+  if (only) cases = cases.filter(function (c) { return c.name.indexOf(only) >= 0; });
+  var from = new URLSearchParams(location.search).get('from');
+  if (from) { var fi = cases.findIndex(function (c) { return c.name.indexOf(from) >= 0; }); if (fi >= 0) cases = cases.slice(fi); }
+  for (var i = 0; i < cases.length; i++) await run(cases[i]);
+  var summary = document.getElementById('summary');
+  if (failed.length) summary.innerHTML = '<span id="fail">FAIL ' + failed.length + ' / ' + cases.length + '</span>\n' + failed.join('\n');
+  else summary.textContent = 'PASS ' + passed + ' / ' + cases.length;
+  document.title = failed.length ? 'AUTOFILL TESTS FAILED' : 'AUTOFILL TESTS PASSED';
+  await sleep(50);
+})();
+</script>

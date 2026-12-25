@@ -322,20 +322,23 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void openLogin(final String id, final String url, final String label,
                               final String username, final String email, final String password,
-                              final String extra, final boolean unlocked) {
+                              final String extra, final boolean unlocked, final String allowedDomains,
+                              final String answersJson) {
             if (url == null || !(url.startsWith("https://") || url.startsWith("http://"))) return;
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
                     boolean hasCreds = !TextUtils.isEmpty(email) || !TextUtils.isEmpty(username)
-                            || !TextUtils.isEmpty(password);
+                            || !TextUtils.isEmpty(password) || !TextUtils.isEmpty(extra)
+                            || (answersJson != null && answersJson.length() > 2);
                     boolean autoFill = unlocked && hasCreds;
                     Intent intent = BrowserActivity.createIntent(MainActivity.this, id, url, label,
                             username == null ? "" : username,
                             email == null ? "" : email,
                             password == null ? "" : password,
                             extra == null ? "" : extra,
-                            autoFill, unlocked);
+                            answersJson == null ? "[]" : answersJson,
+                            autoFill, unlocked, allowedDomains);
                     try {
                         startActivity(intent);
                     } catch (Exception e) {

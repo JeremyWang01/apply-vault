@@ -1,0 +1,15 @@
+{
+  "name": "申请账号保险箱",
+  "short_name": "申请保险箱",
+  "description": "香港 / 美国 / 英国 申请登录入口与加密账号保险箱（数据只存本机）",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1b36",
+  "theme_color": "#0b1b36",
+  "lang": "zh-CN",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}

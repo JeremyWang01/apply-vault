@@ -29,14 +29,14 @@ LINK_ARGS=(
   -A assets
   --min-sdk-version 26
   --target-sdk-version 34
-  --version-code 1
-  --version-name 1.0.0
+  --version-code 2
+  --version-name 1.1.0
 )
 if [ "$MODE" = "debug" ]; then
   LINK_ARGS+=(--debug-mode)
-  OUT="$DIST/ApplyVault-1.0.0-debug.apk"
+  OUT="$DIST/ApplyVault-1.1.0-debug.apk"
 else
-  OUT="$DIST/ApplyVault-1.0.0.apk"
+  OUT="$DIST/ApplyVault-1.1.0.apk"
 fi
 
 "$AAPT2" compile --dir res -o "$BUILD/res.zip"

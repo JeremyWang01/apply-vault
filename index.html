@@ -245,7 +245,7 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
     {id:'commonapp', group:'common', name:'Common App', alias:'美本通用申请', url:'https://apply.commonapp.org/', alt:'https://www.commonapp.org/', note:'美国本科通用申请。'},
     {id:'coalition', group:'common', name:'Coalition App / Scoir', alias:'美国通用申请', url:'https://www.coalitionforcollegeaccess.org/', alt:'', note:'部分美校接受 Coalition；以学校要求为准。'},
     {id:'ucas', group:'common', name:'UCAS Hub', alias:'英国本科申请', url:'https://www.ucas.com/', alt:'https://www.ucas.com/students', note:'英国 5 校、UCAS 决定、offer 回复。'},
-    {id:'collegeboard', group:'common', name:'College Board', alias:'AP / SAT 成绩', url:'https://account.collegeboard.org/login', alt:'https://www.collegeboard.org/', note:'AP 成绩、送分、SAT（如需要）。'},
+    {id:'collegeboard', group:'common', name:'College Board', alias:'AP / SAT 成绩', url:'https://account.collegeboard.org/login/login?appId=292&DURL=https://www.collegeboard.org/', alt:'https://www.collegeboard.org/', note:'AP 成绩、送分、SAT（如需要）。若页面报错，从 collegeboard.org 右上角 Sign In 进。'},
     {id:'ets', group:'common', name:'ETS TOEFL', alias:'托福', url:'https://www.ets.org/toefl.html', alt:'https://www.ets.org/', note:'TOEFL 成绩、送分。'},
 
     /* ---- Hong Kong ---- */
@@ -257,7 +257,7 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
 
     /* ---- US: UC campuses ---- */
     {id:'berkeley', group:'us_uc', name:'加州大学伯克利分校', alias:'UC Berkeley · MAP', url:'https://apply.berkeley.edu/status', alt:'https://admissions.berkeley.edu/', note:'MAP@Berkeley（申请状态 / 文件）。'},
-    {id:'ucla', group:'us_uc', name:'加州大学洛杉矶分校', alias:'UCLA', url:'https://myapplication.ucla.edu/', alt:'https://admission.ucla.edu/', note:'MyApplication Status；打不开时从官方页进入。'},
+    {id:'ucla', group:'us_uc', name:'加州大学洛杉矶分校', alias:'UCLA', url:'https://bruins.admission.ucla.edu/myApplication', alt:'https://admission.ucla.edu/', note:'Bruins MyApplication 登录（旧 myapplication.ucla.edu 已停用）。'},
     {id:'ucsd', group:'us_uc', name:'加州大学圣地亚哥分校', alias:'UCSD', url:'https://beatriton.ucsd.edu/account', alt:'https://admissions.ucsd.edu/', note:'Triton Applicant Portal。'},
     {id:'ucdavis', group:'us_uc', name:'加州大学戴维斯分校', alias:'UC Davis', url:'https://myadmissions.ucdavis.edu/applicants/', alt:'https://www.ucdavis.edu/admissions', note:'MyAdmissions。'},
     {id:'uci', group:'us_uc', name:'加州大学尔湾分校', alias:'UC Irvine', url:'https://admissions.uci.edu/apply/applicant-portal.php', alt:'https://admissions.uci.edu/', note:'Applicant Portal。'},
@@ -269,13 +269,13 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
     {id:'uf', group:'us', name:'佛罗里达大学', alias:'UF', url:'https://admissions.ufl.edu/apply/check-status', alt:'https://admissions.ufl.edu/', note:'Gator Portal。'},
     {id:'uiuc', group:'us', name:'伊利诺伊大学厄巴纳-香槟', alias:'UIUC', url:'https://myillini.illinois.edu/', alt:'https://admissions.illinois.edu/', note:'myIllini。'},
     {id:'umich', group:'us', name:'密歇根大学安娜堡', alias:'UMich', url:'https://enrollmentconnect.umich.edu/account/login', alt:'https://admissions.umich.edu/', note:'Enrollment Connect。'},
-    {id:'unc', group:'us', name:'北卡罗来纳大学教堂山', alias:'UNC', url:'https://my.unc.edu/', alt:'https://admissions.unc.edu/', note:'MyUNC / ConnectCarolina。'},
+    {id:'unc', group:'us', name:'北卡罗来纳大学教堂山', alias:'UNC', url:'https://mycarolina.unc.edu/status', alt:'https://admissions.unc.edu/', note:'MyCarolina 申请状态门户（旧 my.unc.edu 是学生门户）。'},
     {id:'usc', group:'us', name:'南加州大学', alias:'USC', url:'https://you.usc.edu/', alt:'https://admissions.usc.edu/', note:'youSC。'},
-    {id:'uva', group:'us', name:'弗吉尼亚大学', alias:'UVA', url:'https://myuva.virginia.edu/', alt:'https://admission.virginia.edu/', note:'MyUVA Applicant Portal（登录信息见邮件）。'},
+    {id:'uva', group:'us', name:'弗吉尼亚大学', alias:'UVA', url:'https://admission.virginia.edu/', alt:'', note:'MyUVA Applicant Portal 的链接在申请后邮件里；旧 myuva.virginia.edu 已无 DNS。官方页若遇 Cloudflare 验证，点 ↗ 用系统浏览器。'},
     {id:'washu', group:'us', name:'圣路易斯华盛顿大学', alias:'WashU', url:'https://admissions.washu.edu/', alt:'', note:'WashU Pathway（从官网 Applicant Portal 进入）。'},
 
     /* ---- UK ---- */
-    {id:'ucl', group:'uk', name:'伦敦大学学院', alias:'UCL', url:'https://www.ucl.ac.uk/portico', alt:'https://www.ucl.ac.uk/prospective-students/undergraduate', note:'Portico → UCAS and DfE Applicants Login。'},
+    {id:'ucl', group:'uk', name:'伦敦大学学院', alias:'UCL', url:'https://evision.ucl.ac.uk/urd/sits.urd/run/siw_lgn', alt:'https://www.ucl.ac.uk/prospective-students/undergraduate', note:'Portico 新版登录 → UCAS and DfE Applicants Login。'},
     {id:'kcl', group:'uk', name:'伦敦国王学院', alias:'KCL', url:'https://apply.kcl.ac.uk/', alt:'https://www.kcl.ac.uk/study', note:"King's Apply。"},
     {id:'lse', group:'uk', name:'伦敦政治经济学院', alias:'LSE', url:'https://www.lse.ac.uk/study-at-lse/Undergraduate/Prospective-Students/How-to-Apply', alt:'https://www.lse.ac.uk/', note:'LSE 无独立 Applicant Portal；用 UCAS Hub 看决定。'},
     {id:'manchester', group:'uk', name:'曼彻斯特大学', alias:'Manchester', url:'https://my.manchester.ac.uk/', alt:'https://www.manchester.ac.uk/study/', note:'My Manchester（IT 账号登录）。'},

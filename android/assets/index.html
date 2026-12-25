@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b1b36">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -96,6 +96,20 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
 .dlgbtns{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap}
 .linkbtn{background:none;border:none;padding:0;color:#1d4ed8;text-decoration:underline;font-size:12px}
 .hintbox{font-size:12px;color:#475569;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:9px 10px;margin:10px 0 0}
+#shareDialog{width:min(94vw,480px);max-height:92vh;overflow-y:auto}
+#shareQr{width:min(76vw,300px);margin:8px auto 4px;padding:10px;background:#fff;border:1px solid var(--line);border-radius:12px}
+#shareQr svg{display:block;width:100%;height:auto}
+.share-sas-label{font-size:12px;font-weight:700;color:#475569}
+.share-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;text-align:center;font-size:clamp(26px,8vw,36px);font-weight:800;letter-spacing:.15em;padding:8px 0;background:#eef3fb;border:1px solid #d6e2f4;border-radius:12px;margin:6px 0}
+.share-preview{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:13px}
+.share-preview .row{display:flex;gap:8px;border-bottom:1px dashed #e2e8f0;padding:5px 0}
+.share-preview .row:last-child{border-bottom:0}
+.share-preview .k{color:#64748b;flex:0 0 70px;font-size:12px}
+.share-preview .v{flex:1;min-width:0;word-break:break-all;white-space:pre-wrap}
+#scanDialog{width:min(94vw,460px)}
+#scanVideo{display:block;width:100%;max-height:56vh;background:#111;border-radius:12px;object-fit:cover}
+#scanManualBox{margin-top:10px;font-size:12px;color:#475569}
+#scanManual{width:100%;min-height:58px;border:1px solid var(--line);border-radius:8px;padding:6px;font-size:12px;font-family:ui-monospace,Menlo,monospace}
 @media (max-width:560px){
   .topbar{padding:10px 12px;gap:8px;flex-direction:column;align-items:stretch}
   .topactions{justify-content:flex-start}
@@ -156,6 +170,7 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
       <button class="btn" id="changePassBtn" type="button">更改主密码</button>
       <button class="btn" id="exportBtn" type="button">导出加密备份</button>
       <button class="btn" id="importBtn" type="button">导入备份</button>
+      <button class="btn" id="receiveBtn" type="button">扫码接收分享</button>
       <button class="btn danger" id="clearBtn" type="button">清空本机数据</button>
       <input id="importFile" type="file" accept=".json,application/json" hidden>
     </div>
@@ -224,8 +239,44 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
   </form>
 </dialog>
 
+<dialog id="shareDialog" aria-labelledby="shareTitle">
+  <h2 id="shareTitle">面对面分享</h2>
+  <p id="shareIntro"></p>
+  <div id="shareQrWrap" hidden><div id="shareQr"></div></div>
+  <div id="shareSasWrap" hidden>
+    <div class="share-sas-label">安全码（两台手机必须完全一致）</div>
+    <div id="shareSas" class="share-code"></div>
+    <p class="tiny">如果对方屏幕上的数字不一样，立即取消。这是防中间人替换二维码的检查。</p>
+  </div>
+  <div id="sharePreview" hidden></div>
+  <p id="shareError" class="err" role="alert"></p>
+  <div class="dlgbtns">
+    <button type="button" class="btn" id="shareCancel">取消</button>
+    <button type="button" class="btn primary" id="sharePrimary" hidden>继续</button>
+  </div>
+</dialog>
+
+<dialog id="scanDialog" aria-labelledby="scanTitle">
+  <h2 id="scanTitle">扫描分享二维码</h2>
+  <p id="scanHint">把对方的二维码放进画面里。</p>
+  <video id="scanVideo" playsinline muted></video>
+  <p id="scanError" class="err" role="alert"></p>
+  <div class="dlgbtns">
+    <button type="button" class="btn" id="scanPick">从相册选二维码</button>
+    <input type="file" id="scanFile" accept="image/*" hidden>
+    <button type="button" class="btn" id="scanClose">取消</button>
+  </div>
+  <details id="scanManualBox">
+    <summary>扫不了？手动粘贴分享码</summary>
+    <textarea id="scanManual" spellcheck="false" placeholder="AVS1:..."></textarea>
+    <button type="button" class="btn" id="scanManualGo">确认文本码</button>
+  </details>
+</dialog>
+
 <noscript><div style="padding:20px">此页面需要启用 JavaScript 才能生成学校列表并使用加密保险箱。</div></noscript>
 
+<script src="./qrcode.js"></script>
+<script src="./jsQR.js"></script>
 <script>
 (() => {
   'use strict';
@@ -245,7 +296,7 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
     {id:'commonapp', group:'common', name:'Common App', alias:'美本通用申请', url:'https://apply.commonapp.org/', alt:'https://www.commonapp.org/', note:'美国本科通用申请。'},
     {id:'coalition', group:'common', name:'Coalition App / Scoir', alias:'美国通用申请', url:'https://www.coalitionforcollegeaccess.org/', alt:'', note:'部分美校接受 Coalition；以学校要求为准。'},
     {id:'ucas', group:'common', name:'UCAS Hub', alias:'英国本科申请', url:'https://www.ucas.com/', alt:'https://www.ucas.com/students', note:'英国 5 校、UCAS 决定、offer 回复。'},
-    {id:'collegeboard', group:'common', name:'College Board', alias:'AP / SAT 成绩', url:'https://account.collegeboard.org/login', alt:'https://www.collegeboard.org/', note:'AP 成绩、送分、SAT（如需要）。'},
+    {id:'collegeboard', group:'common', name:'College Board', alias:'AP / SAT 成绩', url:'https://account.collegeboard.org/login/login?appId=292&DURL=https://www.collegeboard.org/', alt:'https://www.collegeboard.org/', note:'AP 成绩、送分、SAT（如需要）。若页面报错，从 collegeboard.org 右上角 Sign In 进。'},
     {id:'ets', group:'common', name:'ETS TOEFL', alias:'托福', url:'https://www.ets.org/toefl.html', alt:'https://www.ets.org/', note:'TOEFL 成绩、送分。'},
 
     /* ---- Hong Kong ---- */
@@ -257,7 +308,7 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
 
     /* ---- US: UC campuses ---- */
     {id:'berkeley', group:'us_uc', name:'加州大学伯克利分校', alias:'UC Berkeley · MAP', url:'https://apply.berkeley.edu/status', alt:'https://admissions.berkeley.edu/', note:'MAP@Berkeley（申请状态 / 文件）。'},
-    {id:'ucla', group:'us_uc', name:'加州大学洛杉矶分校', alias:'UCLA', url:'https://myapplication.ucla.edu/', alt:'https://admission.ucla.edu/', note:'MyApplication Status；打不开时从官方页进入。'},
+    {id:'ucla', group:'us_uc', name:'加州大学洛杉矶分校', alias:'UCLA', url:'https://bruins.admission.ucla.edu/myApplication', alt:'https://admission.ucla.edu/', note:'Bruins MyApplication 登录（旧 myapplication.ucla.edu 已停用）。'},
     {id:'ucsd', group:'us_uc', name:'加州大学圣地亚哥分校', alias:'UCSD', url:'https://beatriton.ucsd.edu/account', alt:'https://admissions.ucsd.edu/', note:'Triton Applicant Portal。'},
     {id:'ucdavis', group:'us_uc', name:'加州大学戴维斯分校', alias:'UC Davis', url:'https://myadmissions.ucdavis.edu/applicants/', alt:'https://www.ucdavis.edu/admissions', note:'MyAdmissions。'},
     {id:'uci', group:'us_uc', name:'加州大学尔湾分校', alias:'UC Irvine', url:'https://admissions.uci.edu/apply/applicant-portal.php', alt:'https://admissions.uci.edu/', note:'Applicant Portal。'},
@@ -269,13 +320,13 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
     {id:'uf', group:'us', name:'佛罗里达大学', alias:'UF', url:'https://admissions.ufl.edu/apply/check-status', alt:'https://admissions.ufl.edu/', note:'Gator Portal。'},
     {id:'uiuc', group:'us', name:'伊利诺伊大学厄巴纳-香槟', alias:'UIUC', url:'https://myillini.illinois.edu/', alt:'https://admissions.illinois.edu/', note:'myIllini。'},
     {id:'umich', group:'us', name:'密歇根大学安娜堡', alias:'UMich', url:'https://enrollmentconnect.umich.edu/account/login', alt:'https://admissions.umich.edu/', note:'Enrollment Connect。'},
-    {id:'unc', group:'us', name:'北卡罗来纳大学教堂山', alias:'UNC', url:'https://my.unc.edu/', alt:'https://admissions.unc.edu/', note:'MyUNC / ConnectCarolina。'},
+    {id:'unc', group:'us', name:'北卡罗来纳大学教堂山', alias:'UNC', url:'https://mycarolina.unc.edu/status', alt:'https://admissions.unc.edu/', note:'MyCarolina 申请状态门户（旧 my.unc.edu 是学生门户）。'},
     {id:'usc', group:'us', name:'南加州大学', alias:'USC', url:'https://you.usc.edu/', alt:'https://admissions.usc.edu/', note:'youSC。'},
-    {id:'uva', group:'us', name:'弗吉尼亚大学', alias:'UVA', url:'https://myuva.virginia.edu/', alt:'https://admission.virginia.edu/', note:'MyUVA Applicant Portal（登录信息见邮件）。'},
+    {id:'uva', group:'us', name:'弗吉尼亚大学', alias:'UVA', url:'https://admission.virginia.edu/', alt:'', note:'MyUVA Applicant Portal 的链接在申请后邮件里；旧 myuva.virginia.edu 已无 DNS。官方页若遇 Cloudflare 验证，点 ↗ 用系统浏览器。'},
     {id:'washu', group:'us', name:'圣路易斯华盛顿大学', alias:'WashU', url:'https://admissions.washu.edu/', alt:'', note:'WashU Pathway（从官网 Applicant Portal 进入）。'},
 
     /* ---- UK ---- */
-    {id:'ucl', group:'uk', name:'伦敦大学学院', alias:'UCL', url:'https://www.ucl.ac.uk/portico', alt:'https://www.ucl.ac.uk/prospective-students/undergraduate', note:'Portico → UCAS and DfE Applicants Login。'},
+    {id:'ucl', group:'uk', name:'伦敦大学学院', alias:'UCL', url:'https://evision.ucl.ac.uk/urd/sits.urd/run/siw_lgn', alt:'https://www.ucl.ac.uk/prospective-students/undergraduate', note:'Portico 新版登录 → UCAS and DfE Applicants Login。'},
     {id:'kcl', group:'uk', name:'伦敦国王学院', alias:'KCL', url:'https://apply.kcl.ac.uk/', alt:'https://www.kcl.ac.uk/study', note:"King's Apply。"},
     {id:'lse', group:'uk', name:'伦敦政治经济学院', alias:'LSE', url:'https://www.lse.ac.uk/study-at-lse/Undergraduate/Prospective-Students/How-to-Apply', alt:'https://www.lse.ac.uk/', note:'LSE 无独立 Applicant Portal；用 UCAS Hub 看决定。'},
     {id:'manchester', group:'uk', name:'曼彻斯特大学', alias:'Manchester', url:'https://my.manchester.ac.uk/', alt:'https://www.manchester.ac.uk/study/', note:'My Manchester（IT 账号登录）。'},
@@ -400,6 +451,7 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
           <button class="btn" type="button" data-copy="email">复制邮箱</button>
           <button class="btn" type="button" data-copy="password">复制密码</button>
           <button class="btn" type="button" data-toggle-pass>显示密码</button>
+          <button class="btn" type="button" data-share>分享密码</button>
         </div>
         <p class="note">${esc(s.note || '')}</p>
         <div class="fields">
@@ -764,6 +816,11 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
       btn.textContent = show ? '隐藏密码' : '显示密码';
       return;
     }
+    if (btn.hasAttribute('data-share')) {
+      if (!unlocked) { showToast('先解锁主密码'); openUnlock(); return; }
+      startShare(id);
+      return;
+    }
     const what = btn.dataset.copy;
     if (!what) return;
     if (!unlocked) { showToast('先解锁主密码'); openUnlock(); return; }
@@ -773,6 +830,433 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
     const ok = await copyText(val);
     showToast(ok ? (what === 'password' ? '密码已复制，记得用完清剪贴板' : what === 'email' ? '邮箱已复制' : '账号已复制') : '复制失败，请手动选择');
   });
+
+  /* ------------------------------------------------------- QR share (v1) */
+  const shareDialog = $('#shareDialog');
+  const shareTitleEl = $('#shareTitle');
+  const shareIntro = $('#shareIntro');
+  const shareQrWrap = $('#shareQrWrap');
+  const shareQr = $('#shareQr');
+  const shareSasWrap = $('#shareSasWrap');
+  const shareSas = $('#shareSas');
+  const sharePreview = $('#sharePreview');
+  const shareError = $('#shareError');
+  const sharePrimary = $('#sharePrimary');
+  const shareCancel = $('#shareCancel');
+  const scanDialog = $('#scanDialog');
+  const scanVideo = $('#scanVideo');
+  const scanError = $('#scanError');
+  const scanFile = $('#scanFile');
+  const scanManual = $('#scanManual');
+  const scanManualGo = $('#scanManualGo');
+
+  let shareSession = null;
+  let scanResolve = null;
+  let scanStream = null;
+  let scanRaf = 0;
+  let scanCanvas = null;
+  let scanLastTs = 0;
+
+  function shareBytes(n) {
+    const a = new Uint8Array(n);
+    crypto.getRandomValues(a);
+    return a;
+  }
+  function abToB64u(buf) {
+    const b = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+    return b64(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function b64uToAb(s) {
+    if (typeof s !== 'string' || /[^A-Za-z0-9_-]/.test(s)) throw new Error('分享码格式不对');
+    let t = s.replace(/-/g, '+').replace(/_/g, '/');
+    while (t.length % 4) t += '=';
+    return fromB64(t);
+  }
+  function shareTxt(s) { return new TextEncoder().encode(s); }
+
+  function parseShareCode(raw) {
+    raw = (raw || '').trim();
+    if (!raw || raw.length > 6000) throw new Error('分享码为空或过长');
+    if (!raw.startsWith('AVS1:')) throw new Error('这不是申请账号保险箱的分享码');
+    const p = raw.split(':');
+    if (p.length < 4) throw new Error('分享码不完整');
+    const kind = p[1];
+    if ((kind === 'A' || kind === 'B') && p.length !== 4) throw new Error('分享码格式不对');
+    if (kind === 'C' && p.length !== 5) throw new Error('分享码格式不对');
+    const sidBytes = b64uToAb(p[2]);
+    if (sidBytes.length !== 16) throw new Error('分享码会话号不对');
+    if (kind === 'A' || kind === 'B') {
+      const pubBytes = b64uToAb(p[3]);
+      if (pubBytes.length !== 65 || pubBytes[0] !== 4) throw new Error('分享码公钥不对');
+      return {kind, sid:p[2], pk:p[3], pubBytes};
+    }
+    if (kind === 'C') {
+      const iv = b64uToAb(p[3]);
+      const ct = b64uToAb(p[4]);
+      if (iv.length !== 12 || ct.length < 16) throw new Error('密码码内容不对');
+      return {kind, sid:p[2], iv, ct};
+    }
+    throw new Error('不支持的分享码版本');
+  }
+
+  async function importShareEcdhPub(bytes) {
+    return crypto.subtle.importKey('raw', bytes, {name:'ECDH', namedCurve:'P-256'}, false, []);
+  }
+  async function deriveShareAes(bits, sid, senderPubB64, receiverPubB64) {
+    const base = await crypto.subtle.importKey('raw', bits, {name:'HKDF'}, false, ['deriveKey']);
+    return crypto.subtle.deriveKey({
+      name:'HKDF', hash:'SHA-256',
+      salt: shareTxt('AVS1 salt|' + sid),
+      info: shareTxt('AVS1 key|' + senderPubB64 + '|' + receiverPubB64)
+    }, base, {name:'AES-GCM', length:256}, false, ['encrypt', 'decrypt']);
+  }
+  async function computeShareSas(sid, senderPubB64, receiverPubB64) {
+    const h = new Uint8Array(await crypto.subtle.digest('SHA-256',
+      shareTxt('AVS1 sas|' + sid + '|' + senderPubB64 + '|' + receiverPubB64)));
+    const n = (((h[0] << 24) | (h[1] << 16) | (h[2] << 8) | h[3]) >>> 0) % 100000000;
+    return String(n).padStart(8, '0');
+  }
+  function shareAad(sid, senderPubB64, receiverPubB64) {
+    return shareTxt('AVS1 C|' + sid + '|' + senderPubB64 + '|' + receiverPubB64);
+  }
+  function shareSasLabel(s) {
+    return s.slice(0, 4) + ' ' + s.slice(4);
+  }
+
+  function prepareShareDialog() {
+    shareError.textContent = '';
+    shareQr.innerHTML = '';
+    shareQrWrap.dataset.qr = '';
+    shareQrWrap.hidden = true;
+    shareSasWrap.hidden = true;
+    sharePreview.hidden = true;
+    sharePrimary.hidden = false;
+    if (!shareDialog.open) shareDialog.showModal();
+  }
+
+  function setShareQrText(text) {
+    shareQrWrap.dataset.qr = text || '';
+    if (!text) {
+      shareQr.innerHTML = '';
+      shareQrWrap.hidden = true;
+      return;
+    }
+    let qr = null;
+    let lastErr = null;
+    for (const level of ['M', 'L']) {
+      try {
+        qr = qrcode(0, level);
+        qr.addData(text, 'Byte');
+        qr.make();
+        break;
+      } catch (err) { qr = null; lastErr = err; }
+    }
+    if (!qr) throw new Error('二维码生成失败：' + (lastErr && lastErr.message ? lastErr.message : '内容过长'));
+    shareQr.innerHTML = qr.createSvgTag({cellSize: 4, margin: 16, scalable: true});
+    shareQrWrap.hidden = false;
+  }
+
+  function showShareSas(sas) {
+    shareSas.textContent = shareSasLabel(sas);
+    shareSasWrap.hidden = false;
+  }
+
+  async function startShare(id) {
+    if (!unlocked) { showToast('先解锁主密码'); openUnlock(); return; }
+    const s = SCHOOLS.find(x => x.id === id);
+    if (!s) return;
+    const d = entries[id] || {};
+    if (![d.email, d.username, d.password, d.extra].some(v => String(v || '').trim())) {
+      showToast('这一条还没有可分享的账号内容');
+      return;
+    }
+    try {
+      const kp = await crypto.subtle.generateKey({name:'ECDH', namedCurve:'P-256'}, true, ['deriveBits']);
+      const raw = new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey));
+      const sid = abToB64u(shareBytes(16));
+      shareSession = {
+        role:'send', step:'invite', id, name:s.name, alias:s.alias, sid, kp,
+        senderPubB64: abToB64u(raw), senderPubBytes: raw, receiverPubB64: null,
+        key: null, sas: null,
+        payload: {v:1, id, email:String(d.email || ''), username:String(d.username || ''),
+                  password:String(d.password || ''), extra:String(d.extra || '')}
+      };
+      prepareShareDialog();
+      shareTitleEl.textContent = '面对面分享 · ' + s.name;
+      shareIntro.textContent = '第 1/3 步：请对方打开 App → 解锁 →「扫码接收分享」，扫下面的二维码。只分享邮箱、用户名、密码、申请号，不含备注。';
+      setShareQrText('AVS1:A:' + sid + ':' + shareSession.senderPubB64);
+      sharePrimary.textContent = '我已扫对方回应码';
+    } catch (err) {
+      showToast('生成分享码失败：' + (err && err.message ? err.message : err));
+    }
+  }
+
+  function startReceive() {
+    if (!unlocked) { showToast('先解锁主密码'); openUnlock(); return; }
+    shareSession = {role:'receive', step:'scanInvite'};
+    prepareShareDialog();
+    shareTitleEl.textContent = '扫码接收分享';
+    shareIntro.textContent = '第 1/3 步：扫描发送方手机上的二维码（发送方：学校卡片 →「分享密码」）。';
+    sharePrimary.textContent = '打开相机扫码';
+  }
+
+  async function handleShareScan(text) {
+    const p = parseShareCode(text);
+    if (shareSession.role === 'send') {
+      if (shareSession.step !== 'invite') throw new Error('这一轮分享已经过了回应码步骤');
+      if (p.kind !== 'B') throw new Error('请扫对方手机上的「回应码」（第 2 步），不是别的码');
+      if (p.sid !== shareSession.sid) throw new Error('不是同一轮分享（会话号不一致）');
+      const bits = new Uint8Array(await crypto.subtle.deriveBits(
+        {name:'ECDH', public: await importShareEcdhPub(p.pubBytes)}, shareSession.kp.privateKey, 256));
+      const key = await deriveShareAes(bits, shareSession.sid, shareSession.senderPubB64, p.pk);
+      const sas = await computeShareSas(shareSession.sid, shareSession.senderPubB64, p.pk);
+      shareSession.receiverPubB64 = p.pk;
+      shareSession.key = key;
+      shareSession.sas = sas;
+      shareSession.step = 'verify';
+      shareQrWrap.hidden = true;
+      showShareSas(sas);
+      shareIntro.textContent = '第 2/3 步：请和对方手机屏幕上的 8 位安全码核对。完全一致才继续；不一致请立即取消。';
+      sharePrimary.textContent = '安全码一致，生成密码码';
+      return;
+    }
+    if (shareSession.role === 'receive' && shareSession.step === 'scanInvite') {
+      if (p.kind !== 'A') throw new Error('请扫发送方手机上的第一个二维码');
+      const kp = await crypto.subtle.generateKey({name:'ECDH', namedCurve:'P-256'}, true, ['deriveBits']);
+      const raw = new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey));
+      const recvPubB64 = abToB64u(raw);
+      const bits = new Uint8Array(await crypto.subtle.deriveBits(
+        {name:'ECDH', public: await importShareEcdhPub(p.pubBytes)}, kp.privateKey, 256));
+      const key = await deriveShareAes(bits, p.sid, p.pk, recvPubB64);
+      const sas = await computeShareSas(p.sid, p.pk, recvPubB64);
+      shareSession = {role:'receive', step:'reply', sid:p.sid, kp, senderPubB64:p.pk,
+                      receiverPubB64:recvPubB64, key, sas};
+      shareIntro.textContent = '第 2/3 步：请对方扫下面的「回应码」，并和对方核对安全码。一致后，对方会生成密码码让你扫。';
+      setShareQrText('AVS1:B:' + p.sid + ':' + recvPubB64);
+      showShareSas(sas);
+      sharePrimary.textContent = '继续扫对方的密码码';
+      return;
+    }
+    if (shareSession.role === 'receive' && shareSession.step === 'reply') {
+      if (p.kind !== 'C') throw new Error('请扫对方手机上的「密码码」（第 3 步）');
+      if (p.sid !== shareSession.sid) throw new Error('不是同一轮分享（会话号不一致）');
+      let plain;
+      try {
+        plain = await crypto.subtle.decrypt({
+          name:'AES-GCM', iv:p.iv,
+          additionalData: shareAad(shareSession.sid, shareSession.senderPubB64, shareSession.receiverPubB64)
+        }, shareSession.key, p.ct);
+      } catch (err) {
+        throw new Error('解密校验失败：二维码可能被替换或改动，请取消并重新开始');
+      }
+      let payload;
+      try { payload = JSON.parse(new TextDecoder().decode(plain)); } catch (err) { throw new Error('分享内容损坏'); }
+      if (!payload || payload.v !== 1 || typeof payload.id !== 'string') throw new Error('分享内容格式不对');
+      const sch = SCHOOLS.find(x => x.id === payload.id);
+      if (!sch) throw new Error('这台手机的列表里没有这所学校');
+      for (const f of ['email', 'username', 'password', 'extra']) {
+        if (typeof payload[f] !== 'string' || payload[f].length > 1000) throw new Error('分享字段格式不对');
+      }
+      shareSession.step = 'preview';
+      shareSession.received = payload;
+      shareQrWrap.hidden = true;
+      shareSasWrap.hidden = true;
+      shareIntro.textContent = '第 3/3 步：已用本次一次性密钥解密。确认无误后保存到本机保险箱。';
+      const rows = [
+        ['邮箱', payload.email], ['用户名', payload.username], ['密码', payload.password], ['申请号', payload.extra]
+      ].map(([k, v]) => '<div class="row"><div class="k">' + k + '</div><div class="v">' + (v ? esc(v) : '—') + '</div></div>').join('');
+      sharePreview.innerHTML = '<div><strong>' + esc(sch.name) + '</strong> <span class="tiny">' + esc(sch.alias) + '</span></div>' + rows;
+      sharePreview.hidden = false;
+      sharePrimary.textContent = '保存到我的保险箱';
+      shareTitleEl.textContent = '接收分享 · ' + sch.name;
+      return;
+    }
+    throw new Error('当前步骤不能接受这个分享码');
+  }
+
+  async function buildSenderDataQr() {
+    const s = shareSession;
+    const iv = shareBytes(12);
+    const aad = shareAad(s.sid, s.senderPubB64, s.receiverPubB64);
+    const ct = new Uint8Array(await crypto.subtle.encrypt(
+      {name:'AES-GCM', iv, additionalData: aad}, s.key, shareTxt(JSON.stringify(s.payload))));
+    const text = 'AVS1:C:' + s.sid + ':' + abToB64u(iv) + ':' + abToB64u(ct);
+    s.step = 'code';
+    s.key = null;
+    s.kp = null;
+    s.payload = null;
+    shareSasWrap.hidden = true;
+    shareIntro.textContent = '第 3/3 步：请对方扫下面的「密码码」。收到后请关闭这个对话框。';
+    setShareQrText(text);
+    sharePrimary.textContent = '完成，关闭';
+  }
+
+  async function saveReceivedShare() {
+    const r = shareSession.received;
+    const sch = SCHOOLS.find(x => x.id === r.id);
+    const old = entries[r.id] || {};
+    const had = ['email', 'username', 'password', 'extra'].some(k => String(old[k] || '').trim());
+    if (had && !confirm('这会覆盖本机「' + sch.name + '」的邮箱、用户名、密码、申请号。继续吗？')) return;
+    entries[r.id] = Object.assign({}, old, {
+      email: r.email, username: r.username, password: r.password, extra: r.extra
+    });
+    await saveNow();
+    renderList();
+    updateAuthUI();
+    shareDialog.close();
+    showToast('已保存到保险箱 · ' + sch.name);
+  }
+
+  async function openScanDialog() {
+    return new Promise((resolve) => {
+      if (scanResolve) { resolve(null); return; }
+      scanResolve = resolve;
+      scanError.textContent = '';
+      try { if (!scanDialog.open) scanDialog.showModal(); } catch (err) { scanResolve = null; resolve(null); return; }
+      startScanCamera();
+    });
+  }
+
+  function stopScanCamera() {
+    if (scanRaf) { cancelAnimationFrame(scanRaf); scanRaf = 0; }
+    if (scanStream) {
+      try { scanStream.getTracks().forEach(t => t.stop()); } catch (err) {}
+      scanStream = null;
+    }
+    try { scanVideo.srcObject = null; } catch (err) {}
+  }
+
+  function finishScan(value) {
+    if (!scanResolve) return;
+    const r = scanResolve;
+    scanResolve = null;
+    stopScanCamera();
+    try { if (scanDialog.open) scanDialog.close(); } catch (err) {}
+    r(value || null);
+  }
+
+  async function startScanCamera() {
+    stopScanCamera();
+    if (typeof window.jsQR !== 'function') {
+      scanError.textContent = '扫码组件没有加载；请用「从相册选二维码」或手动粘贴分享码。';
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      scanError.textContent = '这里没有相机接口，请用「从相册选二维码」或手动粘贴分享码。';
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: {facingMode: {ideal: 'environment'}, width: {ideal: 1280}, height: {ideal: 960}}
+      });
+      if (!scanResolve) { stream.getTracks().forEach(t => t.stop()); return; }
+      scanStream = stream;
+      scanVideo.srcObject = stream;
+      await scanVideo.play();
+      scanRaf = requestAnimationFrame(scanFrame);
+    } catch (err) {
+      scanError.textContent = '无法打开相机（' + (err && err.name ? err.name : '错误') + '）。请允许相机权限，或「从相册选二维码」/手动粘贴分享码。';
+    }
+  }
+
+  function scanFrame(ts) {
+    if (!scanResolve) return;
+    if (!scanLastTs || ts - scanLastTs >= 120) {
+      scanLastTs = ts;
+      try {
+        if (scanVideo.readyState >= 2 && scanVideo.videoWidth > 0) {
+          const scale = Math.min(1, 640 / scanVideo.videoWidth);
+          const w = Math.round(scanVideo.videoWidth * scale);
+          const h = Math.round(scanVideo.videoHeight * scale);
+          if (!scanCanvas) scanCanvas = document.createElement('canvas');
+          scanCanvas.width = w; scanCanvas.height = h;
+          const ctx = scanCanvas.getContext('2d', {willReadFrequently: true});
+          ctx.drawImage(scanVideo, 0, 0, w, h);
+          const image = ctx.getImageData(0, 0, w, h);
+          const result = window.jsQR(image.data, w, h, {inversionAttempts:'attemptBoth'});
+          if (result && result.data) { finishScan(result.data); return; }
+        }
+      } catch (err) {}
+    }
+    if (scanResolve) scanRaf = requestAnimationFrame(scanFrame);
+  }
+
+  async function decodeScanFile(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((res, rej) => {
+        const im = new Image();
+        im.onload = () => res(im);
+        im.onerror = () => rej(new Error('图片读取失败'));
+        im.src = url;
+      });
+      const scale = Math.min(1, 1400 / img.naturalWidth);
+      const w = Math.max(1, Math.round(img.naturalWidth * scale));
+      const h = Math.max(1, Math.round(img.naturalHeight * scale));
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d', {willReadFrequently: true});
+      ctx.drawImage(img, 0, 0, w, h);
+      const image = ctx.getImageData(0, 0, w, h);
+      const result = window.jsQR(image.data, w, h, {inversionAttempts:'attemptBoth'});
+      if (result && result.data) finishScan(result.data);
+      else scanError.textContent = '没有识别到二维码，换一张更清晰的图片。';
+    } catch (err) {
+      scanError.textContent = '无法读取图片：' + (err && err.message ? err.message : err);
+    } finally {
+      try { URL.revokeObjectURL(url); } catch (err) {}
+    }
+  }
+
+  sharePrimary.addEventListener('click', async () => {
+    if (!shareSession) return;
+    shareError.textContent = '';
+    try {
+      if (shareSession.step === 'invite' || shareSession.step === 'scanInvite' || shareSession.step === 'reply') {
+        const scanned = await openScanDialog();
+        if (!scanned) return;
+        await handleShareScan(scanned);
+      } else if (shareSession.step === 'verify') {
+        await buildSenderDataQr();
+      } else if (shareSession.step === 'code') {
+        shareDialog.close();
+      } else if (shareSession.step === 'preview') {
+        await saveReceivedShare();
+      }
+    } catch (err) {
+      shareError.textContent = err && err.message ? err.message : String(err);
+    }
+  });
+  shareCancel.addEventListener('click', () => shareDialog.close());
+  shareDialog.addEventListener('close', () => {
+    if (scanDialog.open) try { scanDialog.close(); } catch (err) {}
+    shareSession = null;
+  });
+  scanDialog.addEventListener('close', () => {
+    stopScanCamera();
+    if (scanResolve) {
+      const r = scanResolve;
+      scanResolve = null;
+      r(null);
+    }
+    scanError.textContent = '';
+  });
+  $('#scanClose').addEventListener('click', () => scanDialog.close());
+  $('#scanPick').addEventListener('click', () => { scanFile.value = ''; scanFile.click(); });
+  scanFile.addEventListener('change', () => {
+    const f = scanFile.files && scanFile.files[0];
+    if (f) decodeScanFile(f);
+    scanFile.value = '';
+  });
+  scanManualGo.addEventListener('click', () => {
+    const t = scanManual.value.trim();
+    if (!t) { scanError.textContent = '先粘贴分享码。'; return; }
+    scanManual.value = '';
+    finishScan(t);
+  });
+
+  $('#receiveBtn').addEventListener('click', startReceive);
 
   /* automatic lock */
   function touch() { lastActivity = Date.now(); }

@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <!-- 系统根证书 + Sectigo Public Server Authentication Root R46（KCL apply.kcl.ac.uk 使用此根）。
-         Android 14 模拟器的基础 CA 库没有这个根；Honor/HarmonyOS 的新版本可能有，加上以保持一致。 -->
+    <!-- 系统根证书 + Sectigo Public Server Authentication Root R46。
+         KCL apply.kcl.ac.uk 使用这个根；UCL evision.ucl.ac.uk 只发叶子证书、不发中间证书，
+         因此把 Sectigo Public Server Authentication CA OV R36 中间证书也加上作为信任锚。
+         Android 14 模拟器的 CA 库没有这些；HarmonyOS 新版本可能有，加上以保持一致。 -->
     <base-config cleartextTrafficPermitted="false">
         <trust-anchors>
             <certificates src="system" />
             <certificates src="@raw/sectigo_public_server_auth_root_r46" />
+            <certificates src="@raw/sectigo_public_server_auth_ca_ov_r36" />
         </trust-anchors>
     </base-config>
 </network-security-config>

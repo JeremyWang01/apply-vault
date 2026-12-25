@@ -81,3 +81,10 @@ https://github.com/JeremyWang01/apply-vault/releases/latest/download/android-upd
 5. 用 `curl -L` 检查 `releases/latest/download/android-update.json` 返回的是新版，且其中 sha256 / size 与实际 APK 一致。App 下次检查会看到新版。
 
 注意：`/releases/latest/download/android-update.json` 只跟随「latest」正式 Release；一定要把 `android-update.json` 和 APK 一起上传。没有 Release 时 App 会显示「暂时无法检查更新」，不会误报为最新版。
+
+## 已完成的实测（2026-12-25）
+
+- Android 14 模拟器，从 versionCode 5 的 1.4.0 OTA 测试包自动发现 GitHub Release v1.4.0，显示更新说明，下载（174 KB），通过 SHA-256 / 签名 / versionCode 校验。
+- 首次走「去设置」→ 允许本应用安装未知应用 → 返回后系统安装器显示 UPDATE，确认后安装成功（versionCode 6，1.4.0）。
+- 随后点「检查更新」显示「已是最新版本」。
+- GitHub `releases/latest/download/android-update.json` 可下载；其中 size=177812，sha256 与 release APK 一致。

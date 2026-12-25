@@ -1,5 +1,11 @@
 # 申请账号保险箱 · School Login Vault
 
+## 在线地址（已部署）
+
+- **应用**：https://jeremywang01.github.io/apply-vault/
+- **源码**：https://github.com/JeremyWang01/apply-vault
+- 页面源码公开、不含任何账号数据；账号只存在手机/电脑浏览器本地，用你的主密码加密。
+
 一个**单页、离线、可安装到手机**的申请账号看板：香港 / 美国 / 英国 学校的登录入口，加上加密保存的邮箱、用户名、密码、申请号、备注。
 
 > 所有账号数据只存在**当前设备、当前浏览器**的 localStorage 里，用主密码加密（AES-256-GCM，PBKDF2-SHA256 210,000 次）。页面不联网、不上传。

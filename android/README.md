@@ -161,7 +161,7 @@ Chrome / Google Password Manager（以及 Edge 等同类格式）导出的 CSV �
 | **v1.3.x 通用字段识别回归** | ✅ 33/33 headless Chrome DOM 用例：改 id/class、去掉 id、ARIA/placeholder、Shadow DOM、同源 iframe、延迟插入、React 式重渲染清空后重填、两步登录、误导 aria-label、多个登录方式、注册/OTP/搜索等反例 |
 | **v1.3.x 34 入口自动填** | ✅ **24** 个已填邮箱/用户名/申请号 + 密码；**1** 个 College Board 先填邮箱第一步；**1** 个 UCL 停在你选登录方式；**7** 个入口页没有可识别登录入口；**1** 个 UCAS 实测时站点维护。逐校明细见 `LOGIN-TEST.md` |
 | **v1.4.0 应用内 OTA** | ✅ 在 Android 14 模拟器用 versionCode 5 的 OTA 测试包启动：自动发现 1.4.0 → 下载 → SHA-256/签名校验 → 首次去设置允许「安装未知应用」→ 系统安装器 UPDATE → 已安装 versionCode 6 / 1.4.0。之后点「检查更新」显示「已是最新版本」。更新清单/APK 从 GitHub Releases latest 读取，服务端 size 和 sha256 与实际一致 |
-| **v1.5.0 指纹快速解锁** | ✅ Android 14 模拟器 enrolled fingerprint：新保险箱弹出启用系统生物识别 → 模拟指纹 → 锁定后点解锁 → BiometricPrompt → 模拟指纹 → 解锁；强制停止/重启后仍可用；系统里点「使用主密码」可回密码框并解锁；关闭/再次启用、改主密码后重新绑定均通过（详见 BIOMETRIC.md）。真实 3D 人脸 / HarmonyOS 7 真机未测 |
+| **v1.5.0 指纹快速解锁** | ✅ Android 14 模拟器 enrolled fingerprint：新保险箱弹出启用系统生物识别 → 模拟指纹 → 锁定后点解锁 → BiometricPrompt → 模拟指纹 → 解锁；强制停止/重启后仍可用；系统里点「使用主密码」可回密码框并解锁；关闭/再次启用、改主密码后重新绑定均通过（详见 BIOMETRIC.md）。并已从 1.4.0 在 App 内 OTA 到 1.5.0，验证保险箱数据与指纹绑定保留、可指纹解锁。真实 3D 人脸 / HarmonyOS 7 真机未测 |
 | **Chrome CSV 导入（1.2.0）** | ✅ 含引号 / 换行的 5 列 CSV 可解析；匹配 4 所学校、忽略 1 条 Google；username 写入用户名、邮箱自动推断、note 写入备注；已有学校默认不勾，勾选后经确认才覆盖；在 headless Chrome 和 Android 14 WebView 113 均通过 |
 | 设置主密码 → 保存假账号 → localStorage 无明文 | ✅（只有 salt/iv/ct） |
 | UC Application 登录页（含自动点出 Sign in 弹层）自动填 | ✅ 字段值匹配，页面内可见 |

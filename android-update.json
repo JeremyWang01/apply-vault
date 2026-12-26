@@ -1,13 +1,13 @@
 {
-  "versionCode": 7,
-  "versionName": "1.5.0",
-  "apkUrl": "https://github.com/JeremyWang01/apply-vault/releases/download/v1.5.0/ApplyVault-Android-1.5.0.apk",
-  "sha256": "b8ddd2a8c50481d294811f7618a7c183f5d4859d13a865aac854053c1a953bd3",
+  "versionCode": 8,
+  "versionName": "1.6.0",
+  "apkUrl": "https://cs.axcloud.net/s/6gsQwMfE4go3Ttn/download?path=%2F&files=ApplyVault-Android-1.6.0.apk",
+  "sha256": "ec620e0a317869efbdf90e8c9bc5cd71ae28957f6f906e7ebb7ce08d75ec0601",
   "size": 186004,
   "notes": [
-    "新增指纹 / 3D 人脸快速解锁：解锁后在保险箱面板启用；每次解锁调用系统强生物识别（指纹 + 系统开放给 APK 的 3D 人脸），Android Keystore 包裹保险箱 AES 密钥，不保存主密码或生物特征。",
-    "改主密码、导入备份或清空保险箱会使旧绑定失效；主密码仍是唯一恢复方式。",
-    "包含 1.4.0 的应用内 OTA 更新（GitHub Releases，下载后校验签名再交系统安装器）。",
-    "修复 / 优化：自动填写入口与慢加载提示继续保留。"
+    "应用内更新迁移到 cs.axcloud.net 的公开只读 ApplyVault 目录；APK 和 android-update.json 都在该目录。",
+    "1.5.0 和更早版本的内置更新仍指向 GitHub；GitHub 上的 APK / Release 已撤下，需要先手动安装一次 1.6.0，之后可继续应用内更新。",
+    "仍只允许 HTTPS；下载后校验大小、SHA-256、versionCode、包名和签名，再交给系统安装器确认。",
+    "保留 1.5.0 的指纹 / 人脸快速解锁和自动填。"
   ]
 }

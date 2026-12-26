@@ -12,11 +12,12 @@
 
 ## Android APK 版（HarmonyOS 7 / 卓易通）
 
-最新 **1.5.0**（2026-12-26）：
+最新 **1.6.0**（2026-12-26）：
 
-- 文件：`ApplyVault-Android-1.5.0.apk`（根目录） · **在线下载**：https://jeremywang01.github.io/apply-vault/ApplyVault-Android-1.5.0.apk
+- **网盘下载**：https://cs.axcloud.net/s/6gsQwMfE4go3Ttn · 文件 `ApplyVault-Android-1.6.0.apk`（186,004 字节，SHA-256 `ec620e0a317869efbdf90e8c9bc5cd71ae28957f6f906e7ebb7ce08d75ec0601`）
+- **1.6.0：APK 和更新清单已从公开 GitHub 仓库 / Releases 撤下。** 应用内 OTA 改从 `cs.axcloud.net` 的 `ApplyVault` 网盘目录下载；1.5.0 及更早版本请手动安装一次 1.6.0，之后可继续在 App 内更新。
 - **指纹 / 人脸快速解锁（1.5.0 新增）**：解锁后在保险箱里启用；调用系统强生物识别（指纹 + 系统开放给 APK 的 3D 人脸），用 Android Keystore 包裹保险箱密钥。主密码仍可随时解锁，取消生物识别就回到密码框。说明见 [`android/BIOMETRIC.md`](android/BIOMETRIC.md)
-- **应用内 OTA 更新（1.4.0 新增）**：右上角「检查更新」或启动后最多每天自动检查；从 GitHub Releases 读取版本、下载 APK、校验 SHA-256 与本机同签名后才能交给系统安装器。不会静默安装；需要一次「安装未知应用」授权。详见 [`android/OTA.md`](android/OTA.md)
+- **应用内 OTA 更新（1.4.0 新增）**：右上角「检查更新」或启动后最多每天自动检查；从网盘读取版本、下载 APK、校验 SHA-256、包名、versionCode 与本机同签名后交给系统安装器。不会静默安装；需要一次「安装未知应用」授权。详见 [`android/OTA.md`](android/OTA.md)
 - **全部 34 个入口都接入通用自动填**（实测 24 个直接填好，另有 1 个两步、1 个等你选登录方式）：内置浏览器用标签、ARIA、autocomplete、表单上下文来识别邮箱/用户名/申请号/密码，**不写每校 XPath 或 CSS selector**；改 class/id/包装层后仍能读。不会自动提交
 - 入口页会尝试打开可见的 Sign in / Login / My Status；多个登录方式（如 UCL 的三种身份）由你选。页面需要验证码 / 2FA / 手动选择时不会绕过
 - 新增「补充登录信息」（字段名 = 值），用于出生城市、HKID 等额外登录问题；旧记录不用迁移
@@ -35,6 +36,7 @@
 | `sw.js` | Service Worker（离线缓存） |
 | `icon-192.png` / `icon-512.png` / `apple-touch-icon.png` | 图标 |
 | `README.md` | 本文件 |
+| `android-update.json` | 最新版 OTA 清单（APK 本体在网盘，不提交到 GitHub） |
 
 ## 怎么用（电脑）
 

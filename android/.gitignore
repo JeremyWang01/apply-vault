@@ -2,4 +2,4 @@ build/
 avdtest/
 keystore/
 *.idsig
-dist/*-debug.apk
+dist/*.apk

@@ -37,19 +37,20 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * In-app update through the project's GitHub Releases.
+ * In-app update through the public read-only ApplyVault folder on Nextcloud
+ * at cs.axcloud.net.
  *
- * The small android-update.json asset is served from
- *   https://github.com/JeremyWang01/apply-vault/releases/latest/download/android-update.json
- * and points at an APK asset on the same repository. Android does not allow a
+ * The small android-update.json file is served from
+ *   https://cs.axcloud.net/s/6gsQwMfE4go3Ttn/download?path=%2F&files=android-update.json
+ * and points at a versioned APK in the same folder. Android does not allow a
  * normal app to silently install an APK; after downloading and checking it we
  * hand it to the system installer, which still asks the user to confirm.
  */
 final class UpdateManager {
     private static final String MANIFEST_URL =
-            "https://github.com/JeremyWang01/apply-vault/releases/latest/download/android-update.json";
-    private static final String RELEASES_URL =
-            "https://github.com/JeremyWang01/apply-vault/releases/latest";
+            "https://cs.axcloud.net/s/6gsQwMfE4go3Ttn/download?path=%2F&files=android-update.json";
+    private static final String UPDATE_PAGE_URL =
+            "https://cs.axcloud.net/s/6gsQwMfE4go3Ttn";
     private static final String PREFS = "applyvault_ota";
     private static final String PREF_LAST_CHECK = "last_check_ms";
     private static final long AUTO_CHECK_INTERVAL_MS = 24L * 60L * 60L * 1000L;
@@ -171,7 +172,7 @@ final class UpdateManager {
         new AlertDialog.Builder(activity)
                 .setTitle("已是最新版本")
                 .setMessage("当前版本 " + currentVersionName + "（versionCode " + currentVersionCode + "）。\n\n"
-                        + "已连接 GitHub Releases 检查。")
+                        + "已连接 cs.axcloud.net 更新页检查。")
                 .setPositiveButton("好", null)
                 .show();
     }
@@ -182,7 +183,7 @@ final class UpdateManager {
         if (detail.length() > 160) detail = detail.substring(0, 160) + "…";
         new AlertDialog.Builder(activity)
                 .setTitle("暂时无法检查更新")
-                .setMessage("无法读取 GitHub 上的更新信息，请检查网络后重试。"
+                .setMessage("无法读取 cs.axcloud.net 上的更新信息，请检查网络后重试。"
                         + (detail.isEmpty() ? "" : "\n\n" + detail))
                 .setPositiveButton("重试", new DialogInterface.OnClickListener() {
                     @Override
@@ -190,7 +191,7 @@ final class UpdateManager {
                         checkNow();
                     }
                 })
-                .setNeutralButton("查看 GitHub", new DialogInterface.OnClickListener() {
+                .setNeutralButton("打开网盘", new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
                         openReleases();
@@ -218,7 +219,7 @@ final class UpdateManager {
                         startDownload(u);
                     }
                 })
-                .setNeutralButton("查看 GitHub", new DialogInterface.OnClickListener() {
+                .setNeutralButton("打开网盘", new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
                         openReleases();
@@ -244,7 +245,7 @@ final class UpdateManager {
         pendingApk = null;
         final AlertDialog dialog = new AlertDialog.Builder(activity)
                 .setTitle("正在下载更新")
-                .setMessage("正在连接 GitHub…")
+                .setMessage("正在连接网盘…")
                 .setNegativeButton("取消", new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
@@ -378,7 +379,7 @@ final class UpdateManager {
                         startDownload(update);
                     }
                 })
-                .setNeutralButton("查看 GitHub", new DialogInterface.OnClickListener() {
+                .setNeutralButton("打开网盘", new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
                         openReleases();
@@ -393,8 +394,8 @@ final class UpdateManager {
                 .setTitle("更新包未通过校验")
                 .setMessage("没有安装任何内容。可能是下载损坏，也可能更新包不是由原签名密钥签发的。"
                         + (error.isEmpty() ? "" : "\n\n" + error)
-                        + "\n\n可到 GitHub Releases 手动下载同名 APK。")
-                .setPositiveButton("查看 GitHub", new DialogInterface.OnClickListener() {
+                        + "\n\n可到网盘下载页手动下载同名 APK。")
+                .setPositiveButton("打开网盘", new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
                         openReleases();
@@ -474,8 +475,8 @@ final class UpdateManager {
     private void showInstallError() {
         new AlertDialog.Builder(activity)
                 .setTitle("无法打开系统安装器")
-                .setMessage("更新包已经下载好。可以到 GitHub Releases 手动下载安装。")
-                .setPositiveButton("查看 GitHub", new DialogInterface.OnClickListener() {
+                .setMessage("更新包已经下载好。可以到网盘下载页手动下载安装。")
+                .setPositiveButton("打开网盘", new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
                         openReleases();
@@ -487,9 +488,9 @@ final class UpdateManager {
 
     private void openReleases() {
         try {
-            activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(RELEASES_URL)));
+            activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(UPDATE_PAGE_URL)));
         } catch (Exception e) {
-            toast("无法打开 GitHub Releases");
+            toast("无法打开网盘下载页");
         }
     }
 
@@ -599,14 +600,14 @@ final class UpdateManager {
         for (int hop = 0; hop < 6; hop++) {
             if (!"https".equalsIgnoreCase(url.getProtocol())) throw new IOException("只允许 HTTPS 更新地址");
             if (url.getUserInfo() != null) throw new IOException("更新地址不允许包含用户信息");
-            if (!isUpdateHost(url.getHost())) throw new IOException("更新地址不是 GitHub");
+            if (!isUpdateHost(url.getHost())) throw new IOException("更新地址不是 cs.axcloud.net");
             if (url.getPort() != -1 && url.getPort() != 443) throw new IOException("更新地址端口无效");
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setInstanceFollowRedirects(false);
             conn.setConnectTimeout(15000);
             conn.setReadTimeout(30000);
             conn.setRequestMethod("GET");
-            conn.setRequestProperty("Accept", "application/vnd.github+json, application/octet-stream, */*");
+            conn.setRequestProperty("Accept", "application/json, application/octet-stream;q=0.9, */*;q=0.5");
             conn.setRequestProperty("User-Agent", "ApplyVault-Android/" + currentVersionName + " OTA");
             conn.setRequestProperty("Cache-Control", "no-cache");
             int code = conn.getResponseCode();
@@ -619,7 +620,7 @@ final class UpdateManager {
             }
             if (code != 200) {
                 conn.disconnect();
-                throw new IOException("GitHub 返回 HTTP " + code);
+                throw new IOException("更新服务器返回 HTTP " + code);
             }
             return conn;
         }
@@ -629,9 +630,7 @@ final class UpdateManager {
     private static boolean isUpdateHost(String host) {
         if (host == null) return false;
         String h = host.toLowerCase(Locale.US);
-        return h.equals("github.com") || h.endsWith(".github.com")
-                || h.equals("github.io") || h.endsWith(".github.io")
-                || h.endsWith(".githubusercontent.com");
+        return "cs.axcloud.net".equals(h);
     }
 
     private static String formatSize(long bytes) {

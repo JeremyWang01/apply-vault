@@ -1,12 +1,12 @@
 # 申请账号保险箱 · Android APK 版
 
-**版本 1.4.0** · 文件 `ApplyVault-Android-1.4.0.apk` · 177,812 字节
-SHA-256：`eb446aefffb5a3bbc7df7f96d3465f26b18b88bf0a02959ddde87ebbfa8ef271`
+**版本 1.5.0** · 文件 `ApplyVault-Android-1.5.0.apk` · 186,004 字节
+SHA-256：`b8ddd2a8c50481d294811f7618a7c183f5d4859d13a865aac854053c1a953bd3`
 
-**手机直接下载**：https://jeremywang01.github.io/apply-vault/ApplyVault-Android-1.4.0.apk
+**手机直接下载**：https://jeremywang01.github.io/apply-vault/ApplyVault-Android-1.5.0.apk
 
 - 包名：`io.github.jeremywang01.applyvault`
-- 最低 Android 8.0（API 26），targetSdk 34，versionCode 6
+- 最低 Android 8.0（API 26），targetSdk 34，versionCode 7
 - 面向 **HarmonyOS 7 的卓易通**（通过安装本地 APK 使用）
 - **测试环境**：Android 14 模拟器 + Android System WebView **113.0.5672.136**。**尚未在 HarmonyOS 7 真机的卓易通里实测**（我这里没有真机）；如页面打不开、WebView 太旧或字体/键盘异常，把截图或「设置 → 关于」的内核版本发我。
 
@@ -15,7 +15,7 @@ SHA-256：`eb446aefffb5a3bbc7df7f96d3465f26b18b88bf0a02959ddde87ebbfa8ef271`
 
 ## 一、装到手机
 
-1. 把 `ApplyVault-Android-1.4.0.apk` 传到手机（华为分享、USB、微信文件均可）。
+1. 把 `ApplyVault-Android-1.5.0.apk` 传到手机（华为分享、USB、微信文件均可）。
 2. 打开 **卓易通** → **我的** → **文件互传**（部分版本叫“安装本地 APK”）→ 允许文件权限 → 选中这个 APK → 安装。
    - 如果从文件管理器点 APK，没有直接安装，就选「用卓易通打开」。
    - 系统会提示“未知来源 / 未通过应用市场”；这是本地自签名 APK 的正常提示。只要是从这里拿到的文件就装。
@@ -33,10 +33,11 @@ SHA-256：`eb446aefffb5a3bbc7df7f96d3465f26b18b88bf0a02959ddde87ebbfa8ef271`
 
 换手机也同理：导出 → 用同一主密码导入。
 
-## 二、版本更新（1.2.0 → 1.4.0）
+## 二、版本更新（1.2.0 → 1.5.0）
 
 | 项目 | 内容 |
 |---|---|
+| **指纹 / 3D 人脸解锁（1.5.0 新增）** | 首次用主密码解锁后可在保险箱里启用。Android Keystore 的强生物识别密钥包裹保险箱 AES 密钥；每次解锁都要过系统 BiometricPrompt（指纹 / 系统开放的 3D 人脸），不像限时授权。改密码 / 导入 / 清空会清掉旧绑定。详见 [BIOMETRIC.md](BIOMETRIC.md) |
 | **应用内 OTA（1.4.0 新增）** | 顶部「检查更新」或启动后（距上次成功检查满 24 小时）读取 GitHub Releases 的 `android-update.json`。下载 APK 校验 SHA-256、包名、versionCode 和同签名后，交给系统安装器确认；不会静默安装。发布方式与安全边界见 [OTA.md](OTA.md) |
 | **1.3.1 等待修正** | 页面还在 `loading` 时不再说「没找到登录框」。6 秒后显示「页面还在加载，继续识别」；文档真正结束加载并稳定 8 秒后才提示没找到。自动填仍会持续观察（最多 10 分钟） |
 | **全部 34 个入口都接入通用自动填** | 不再为三所试点写死 field selector。每所学校打开登录页后，都走同一套语义识别（标签、ARIA、autocomplete、表单上下文），见下节 |
@@ -72,11 +73,17 @@ SHA-256：`eb446aefffb5a3bbc7df7f96d3465f26b18b88bf0a02959ddde87ebbfa8ef271`
 
 **直接登录会自动保存吗？** 不会。自动填不会捕获你新输入的账号，也不会写回保险箱；要保存请回卡片手动填，或用 Chrome CSV。在系统 Chrome 里登录，本 App 更读不到那些输入。Chrome 自己的「保存密码」是另一套独立存储。
 
+### 指纹 / 人脸快速解锁（1.5.0 新增）
+
+首次设置保险箱后（若系统提供**强生物识别**）会弹出系统的「启用指纹 / 人脸解锁」；也可在解锁后的保险箱面板里点 **启用指纹 / 人脸解锁**。以后点顶部「解锁」会直接验证指纹 / 人脸，成功后打开保险箱，不必每次输入密码。系统验证框仍有「使用主密码」，取消或失败时密码表单保留。
+
+它调用的是 Android 11+ 的系统 `BiometricPrompt`（`BIOMETRIC_STRONG`，每次都要验证），用 Android Keystore 密钥包裹**保险箱 AES 密钥**，不是保存主密码。改主密码、导入备份、清空或关闭按钮都会让旧绑定失效；改密后会再次验证以重新绑定。主密码仍是唯一恢复方式；忘记主密码不能靠指纹 / 人脸找回。**HarmonyOS 7 真机（卓易通）未实测**：系统/容器是否向 APK 开放华为 3D 结构光人脸，由系统决定；App 会按系统的强生物识别能力显示，没有就把入口隐藏。详见 [BIOMETRIC.md](BIOMETRIC.md)。
+
 ### 应用内更新（1.4.0 新增）
 
 右上角有 **检查更新**。App 启动约 2 秒后也会自动检查，但最多每天一次；没有新版不打扰。发现新版后可看更新说明、点「下载并安装」、看进度或取消。下载后会校验 SHA-256、包名、versionCode 和**当前 App 的签名证书**；通过后才把文件交给 Android 系统安装器。第一次需要在系统设置里允许「安装未知应用」，最后一步的系统确认无法省略。**不会静默安装。**
 
-从 GitHub Releases 的 latest 资产读取 `android-update.json`，再下载同仓库的 APK。1.3.1 及更早版本没有这段代码（需手动装一次 1.4.0）。流程、校验和后续版本发布步骤见 [OTA.md](OTA.md)。
+从 GitHub Releases 的 latest 资产读取 `android-update.json`，再下载同仓库的 APK。1.3.1 及更早版本没有这段代码（需手动装一次 1.4.0 或更新版本）。流程、校验和后续版本发布步骤见 [OTA.md](OTA.md)。
 
 ### 域名与隐私
 
@@ -154,6 +161,7 @@ Chrome / Google Password Manager（以及 Edge 等同类格式）导出的 CSV �
 | **v1.3.x 通用字段识别回归** | ✅ 33/33 headless Chrome DOM 用例：改 id/class、去掉 id、ARIA/placeholder、Shadow DOM、同源 iframe、延迟插入、React 式重渲染清空后重填、两步登录、误导 aria-label、多个登录方式、注册/OTP/搜索等反例 |
 | **v1.3.x 34 入口自动填** | ✅ **24** 个已填邮箱/用户名/申请号 + 密码；**1** 个 College Board 先填邮箱第一步；**1** 个 UCL 停在你选登录方式；**7** 个入口页没有可识别登录入口；**1** 个 UCAS 实测时站点维护。逐校明细见 `LOGIN-TEST.md` |
 | **v1.4.0 应用内 OTA** | ✅ 在 Android 14 模拟器用 versionCode 5 的 OTA 测试包启动：自动发现 1.4.0 → 下载 → SHA-256/签名校验 → 首次去设置允许「安装未知应用」→ 系统安装器 UPDATE → 已安装 versionCode 6 / 1.4.0。之后点「检查更新」显示「已是最新版本」。更新清单/APK 从 GitHub Releases latest 读取，服务端 size 和 sha256 与实际一致 |
+| **v1.5.0 指纹快速解锁** | ✅ Android 14 模拟器 enrolled fingerprint：新保险箱弹出启用系统生物识别 → 模拟指纹 → 锁定后点解锁 → BiometricPrompt → 模拟指纹 → 解锁；强制停止/重启后仍可用；系统里点「使用主密码」可回密码框并解锁；关闭/再次启用、改主密码后重新绑定均通过（详见 BIOMETRIC.md）。真实 3D 人脸 / HarmonyOS 7 真机未测 |
 | **Chrome CSV 导入（1.2.0）** | ✅ 含引号 / 换行的 5 列 CSV 可解析；匹配 4 所学校、忽略 1 条 Google；username 写入用户名、邮箱自动推断、note 写入备注；已有学校默认不勾，勾选后经确认才覆盖；在 headless Chrome 和 Android 14 WebView 113 均通过 |
 | 设置主密码 → 保存假账号 → localStorage 无明文 | ✅（只有 salt/iv/ct） |
 | UC Application 登录页（含自动点出 Sign in 弹层）自动填 | ✅ 字段值匹配，页面内可见 |
@@ -179,6 +187,7 @@ Chrome / Google Password Manager（以及 Edge 等同类格式）导出的 CSV �
 - `assets/index.html`：网页版页面 + Android 适配（识别 `window.AndroidVault`）；含二维码分享状态机、Chrome CSV 导入。
 - `assets/autofill.js`：通用语义字段识别（autocomplete、label/ARIA、上下文打分、配对）、MutationObserver、两步登录、登录入口跳转；不包含按学校写的元素 selector。设计与出处见 [AUTOFILL.md](AUTOFILL.md)。
 - `tests/autofill-tests.html` + `tests/run-tests.sh`：真实 headless Chrome DOM 的 33 个回归场景（改 id/class、Shadow DOM、iframe、动态插入、反例、重试等）。
+- `src/io/github/jeremywang01/applyvault/BiometricUnlockManager.java`：系统 BiometricPrompt（`BIOMETRIC_STRONG` + CryptoObject）+ Android Keystore 包裹的保险箱 AES 密钥；`BIOMETRIC.md` 记录用法、安全边界和实测。
 - `src/io/github/jeremywang01/applyvault/UpdateManager.java` + `UpdateFileProvider.java`：应用内 OTA（GitHub Releases 检查、下载、SHA-256/签名校验、系统安装器）；`OTA.md` 记录更新源、安全边界与发布方法。
 - `android-update.json`：根目录的当前版本更新清单（也是 GitHub Release 的 `android-update.json` 资产）。
 - `assets/qrcode.js`（qrcode-generator，MIT）+ `assets/jsQR.js`（jsQR，Apache-2.0）：本地 QR 生成/解码；无网络依赖。
@@ -186,10 +195,10 @@ Chrome / Google Password Manager（以及 Edge 等同类格式）导出的 CSV �
 - 构建（不需要 Gradle）：
   ```bash
   cd android
-  ./build.sh release   # 生成 dist/ApplyVault-1.4.0.apk
+  ./build.sh release   # 生成 dist/ApplyVault-1.5.0.apk
   ./build.sh debug     # 生成带 android:debuggable 的调试包
   ```
   需要 `ANDROID_HOME`、build-tools 36、platform android-34、JDK；`javac` 以 `-source 8 -target 8` 编译。
 - 签名密钥：`keystore/applyvault-release.jks`（密码在 `keystore/applyvault-release.pass`，权限 600）。**不要把 keystore 和密码放到公开仓库/聊天里。**
 - 签名证书 SHA-256：`3C:89:99:36:64:51:79:8B:4A:92:A2:B9:FC:8B:55:0E:BC:4F:68:C0:41:C3:75:A7:20:8C:0F:8A:B3:CA:D7:BE`
-- APK SHA-256：见本文件开头（`android/dist` 与根目录 `ApplyVault-Android-1.4.0.apk` 相同）。
+- APK SHA-256：见本文件开头（`android/dist` 与根目录 `ApplyVault-Android-1.5.0.apk` 相同）。

@@ -177,8 +177,9 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
     <h2>保险箱</h2>
     <p id="savedInfo">—</p>
     <div class="vaultbtns">
-      <button class="btn" id="changePassBtn" type="button">更改主密码</button>
-      <button class="btn" id="exportBtn" type="button">导出加密备份</button>
+    <button class="btn" id="changePassBtn" type="button">更改主密码</button>
+    <button class="btn" id="bioToggleBtn" type="button" hidden>启用指纹 / 人脸解锁</button>
+    <button class="btn" id="exportBtn" type="button">导出加密备份</button>
       <button class="btn" id="importBtn" type="button">导入备份</button>
       <button class="btn" id="chromeCsvBtn" type="button">导入 Chrome 密码 CSV</button>
       <button class="btn" id="receiveBtn" type="button">扫码接收分享</button>
@@ -219,6 +220,7 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
 <dialog id="unlockDialog" aria-labelledby="unlockTitle">
   <h2 id="unlockTitle">解锁保险箱</h2>
   <p>输入主密码，查看 / 编辑已保存的账号。</p>
+  <button type="button" class="btn primary" id="bioUnlockBtn" hidden style="width:100%;margin:4px 0 10px">指纹 / 人脸解锁</button>
   <form id="unlockForm" novalidate>
     <label for="unlockPass">主密码</label>
     <input id="unlockPass" type="password" autocomplete="current-password" spellcheck="false">
@@ -372,6 +374,8 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
   const authBtn = $('#authBtn');
   const installBtn = $('#installBtn');
   const updateBtn = $('#updateBtn');
+  const bioUnlockBtn = $('#bioUnlockBtn');
+  const bioToggleBtn = $('#bioToggleBtn');
   const vaultPanel = $('#vaultPanel');
   const savedInfo = $('#savedInfo');
   const resultCount = $('#resultCount');
@@ -389,6 +393,9 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
   let dirty = false;
   let lastActivity = Date.now();
   let toastTimer = null;
+  let bioInfo = {available:false, enrolled:false, salt:''};
+  let bioResolver = null;
+  let bioBusy = false;
   let deferredPrompt = null;
 
   /* ------------------------------------------------------------- utilities */
@@ -444,7 +451,7 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
       {name:'PBKDF2', salt:saltBytes, iterations:iterations, hash:'SHA-256'},
       base,
       {name:'AES-GCM', length:256},
-      false,
+      true,
       ['encrypt','decrypt']
     );
   }
@@ -462,19 +469,144 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
       savedAt: new Date().toISOString()
     };
   }
-  async function decryptBlob(b, password) {
+  async function decryptBlobWithKey(b, key) {
     try {
       if (!b || !b.salt || !b.iv || !b.ct) return null;
-      const salt = fromB64(b.salt);
-      const it = b.iterations || ITERATIONS;
-      const key = await deriveKey(password, salt, it);
       const iv = fromB64(b.iv);
       const ct = fromB64(b.ct);
       const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv}, key, ct);
       const data = JSON.parse(new TextDecoder().decode(pt));
-      return {key, salt, entries:(data && typeof data === 'object') ? data : {}};
+      return {key, salt:fromB64(b.salt), entries:(data && typeof data === 'object') ? data : {}};
     } catch (err) {
       return null;
+    }
+  }
+  async function decryptBlob(b, password) {
+    try {
+      if (!b || !b.salt || !b.iv || !b.ct) return null;
+      const salt = fromB64(b.salt);
+      const key = await deriveKey(password, salt, b.iterations || ITERATIONS);
+      return await decryptBlobWithKey(b, key);
+    } catch (err) {
+      return null;
+    }
+  }
+
+  /* ------------------------------------------------------------ biometric unlock */
+  function nativeBiometricAvailable() {
+    return !!(window.AndroidVault && typeof window.AndroidVault.biometricStatus === 'function');
+  }
+  function loadBiometricStatus() {
+    if (!nativeBiometricAvailable()) { bioInfo = {available:false, enrolled:false, salt:''}; return; }
+    try {
+      const j = JSON.parse(window.AndroidVault.biometricStatus() || '{}');
+      bioInfo = {available:!!j.available, enrolled:!!j.enrolled, salt:String(j.salt || '')};
+    } catch (err) {
+      bioInfo = {available:false, enrolled:false, salt:''};
+    }
+  }
+  function bioBound() {
+    return !!(bioInfo.available && bioInfo.enrolled && blob && bioInfo.salt === String(blob.salt || ''));
+  }
+  function refreshBiometricUI() {
+    if (bioUnlockBtn) bioUnlockBtn.hidden = !bioBound();
+    if (bioToggleBtn) {
+      bioToggleBtn.hidden = !unlocked || (!bioInfo.available && !bioInfo.enrolled);
+      bioToggleBtn.textContent = bioInfo.enrolled ? '关闭指纹 / 人脸解锁' : '启用指纹 / 人脸解锁';
+      bioToggleBtn.title = bioInfo.available ? '使用系统指纹或 3D 人脸' : '当前没有可用的强生物识别';
+    }
+  }
+  function forgetNativeBiometric() {
+    try {
+      if (window.AndroidVault && typeof window.AndroidVault.biometricDisable === 'function') {
+        window.AndroidVault.biometricDisable();
+      }
+    } catch (err) {}
+    bioInfo.enrolled = false;
+    bioInfo.salt = '';
+    refreshBiometricUI();
+  }
+  window.__avBiometricResult = function (raw) {
+    let r = {};
+    try { r = JSON.parse(String(raw || '{}')); } catch (err) {}
+    const resolve = bioResolver;
+    bioResolver = null;
+    if (resolve) resolve(r);
+  };
+  function bioCall(method, args) {
+    return new Promise(resolve => {
+      if (!nativeBiometricAvailable() || typeof window.AndroidVault[method] !== 'function') {
+        resolve({ok:false, error:'这台设备的 Android 环境不支持系统指纹 / 人脸解锁'});
+        return;
+      }
+      if (bioResolver) { resolve({ok:false, error:'正在等待系统验证，请先完成或取消上一次验证'}); return; }
+      bioResolver = resolve;
+      try {
+        window.AndroidVault[method].apply(window.AndroidVault, args || []);
+      } catch (err) {
+        bioResolver = null;
+        resolve({ok:false, error:'无法启动系统指纹 / 人脸验证'});
+      }
+    });
+  }
+  async function startBiometricUnlock() {
+    if (bioBusy || !bioBound()) return;
+    bioBusy = true;
+    try {
+      const r = await bioCall('biometricUnlock', []);
+      if (r.ok && r.key) {
+        try {
+          const raw = fromB64(r.key);
+          if (!raw || raw.length !== 32) throw new Error('invalid key');
+          const imported = await crypto.subtle.importKey('raw', raw, {name:'AES-GCM'}, true, ['encrypt','decrypt']);
+          const res = await decryptBlobWithKey(blob, imported);
+          if (!res) throw new Error('stale credential');
+          vaultKey = imported;
+          vaultSalt = res.salt;
+          entries = res.entries || {};
+          unlocked = true;
+          lastActivity = Date.now();
+          unlockDialog.close();
+          renderList();
+          updateAuthUI();
+          showToast('已用指纹 / 人脸解锁');
+        } catch (err) {
+          forgetNativeBiometric();
+          loadBiometricStatus();
+          $('#unlockError').textContent = '指纹 / 人脸解锁凭据已失效，请用主密码解锁后重新启用。';
+        }
+      } else if (!r.cancelled && r.error) {
+        loadBiometricStatus();
+        $('#unlockError').textContent = r.error;
+      }
+    } finally {
+      bioBusy = false;
+      refreshBiometricUI();
+    }
+  }
+  async function startBiometricEnrollment() {
+    if (bioBusy || !unlocked || !vaultKey || !blob) return;
+    if (!nativeBiometricAvailable() || typeof window.AndroidVault.biometricEnroll !== 'function') {
+      showToast('这台设备不支持系统指纹 / 人脸解锁');
+      return;
+    }
+    bioBusy = true;
+    try {
+      let raw;
+      try { raw = new Uint8Array(await crypto.subtle.exportKey('raw', vaultKey)); }
+      catch (err) { showToast('当前解锁方式不能启用指纹 / 人脸，请先用主密码解锁'); return; }
+      const r = await bioCall('biometricEnroll', [b64(raw), String(blob.salt || '')]);
+      if (r.ok) {
+        bioInfo.enrolled = true;
+        bioInfo.salt = String(blob.salt || '');
+        showToast('已启用指纹 / 人脸解锁');
+      } else if (!r.cancelled) {
+        showToast('未能启用指纹 / 人脸解锁：' + (r.error || '未知错误'));
+      }
+      loadBiometricStatus();
+    } finally {
+      bioBusy = false;
+      refreshBiometricUI();
     }
   }
 
@@ -580,6 +712,7 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
       try { savedInfo.textContent = '上次保存：' + new Date(blob.savedAt).toLocaleString(); }
       catch (e) { savedInfo.textContent = ''; }
     }
+    refreshBiometricUI();
   }
 
   function setDirtyText() {
@@ -653,8 +786,15 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
     $('#unlockError').textContent = '';
     $('#forgotMsg').hidden = true;
     $('#resetVaultBtn').hidden = true;
+    loadBiometricStatus();
+    refreshBiometricUI();
     unlockDialog.showModal();
     setTimeout(() => $('#unlockPass').focus(), 30);
+    // If fast unlock is already enabled, ask the system for fingerprint/3D face
+    // immediately. The password form stays underneath as the fallback.
+    if (bioBound()) setTimeout(() => {
+      if (!unlocked && unlockDialog.open) startBiometricUnlock();
+    }, 280);
   }
   function openChange() {
     $('#changePass').value = '';
@@ -678,6 +818,11 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
     renderList();
     updateAuthUI();
     showToast('保险箱已创建');
+    if (window.AndroidVault && typeof window.AndroidVault.biometricStatus === 'function') {
+      loadBiometricStatus();
+      refreshBiometricUI();
+      if (bioInfo.available) setTimeout(() => { if (unlocked && !bioInfo.enrolled) startBiometricEnrollment(); }, 350);
+    }
   }
 
   async function doUnlock(password) {
@@ -691,10 +836,13 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
     unlockDialog.close();
     renderList();
     updateAuthUI();
+    loadBiometricStatus();
+    refreshBiometricUI();
     return true;
   }
 
   async function doChange(password) {
+    const hadBio = bioBound();
     const salt = crypto.getRandomValues(new Uint8Array(16));
     const key = await deriveKey(password, salt, ITERATIONS);
     const b = await encryptEntries(entries, key, salt);
@@ -704,6 +852,12 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
     vaultSalt = salt;
     dirty = false;
     updateAuthUI();
+    if (hadBio) {
+      forgetNativeBiometric();
+      loadBiometricStatus();
+      refreshBiometricUI();
+      if (bioInfo.available) setTimeout(() => { if (unlocked) startBiometricEnrollment(); }, 350);
+    }
     changeDialog.close();
     showToast('主密码已更新');
   }
@@ -713,6 +867,17 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
     if (!blob) openSetup();
     else if (unlocked) lock();
     else openUnlock();
+  });
+  bioUnlockBtn.addEventListener('click', () => { if (!bioBusy) startBiometricUnlock(); });
+  bioToggleBtn.addEventListener('click', async () => {
+    if (!unlocked || bioBusy) return;
+    if (bioInfo.enrolled) {
+      forgetNativeBiometric();
+      loadBiometricStatus();
+      showToast('已关闭指纹 / 人脸解锁');
+      return;
+    }
+    await startBiometricEnrollment();
   });
 
   $('#setupCancel').addEventListener('click', () => setupDialog.close());
@@ -727,6 +892,8 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
     if (!confirm('清空本机保险箱并重设主密码？所有已保存账号会删除，无法恢复。')) return;
     try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
     blob = null; vaultKey = null; vaultSalt = null; entries = {}; unlocked = false;
+    forgetNativeBiometric();
+    loadBiometricStatus();
     unlockDialog.close();
     renderList();
     updateAuthUI();
@@ -1634,6 +1801,8 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
       localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
       blob = parsed;
       vaultKey = null; vaultSalt = null; entries = {}; unlocked = false;
+      forgetNativeBiometric();
+      loadBiometricStatus();
       renderList(); updateAuthUI();
       showToast('已导入；请输入备份时的主密码解锁');
       openUnlock();
@@ -1646,6 +1815,8 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
     if (!confirm('清空本机保险箱？加密数据和所有已保存账号会删除，无法恢复。')) return;
     try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
     blob = null; vaultKey = null; vaultSalt = null; entries = {}; unlocked = false;
+    forgetNativeBiometric();
+    loadBiometricStatus();
     renderList(); updateAuthUI();
     showToast('已清空本机数据');
   });
@@ -1689,12 +1860,17 @@ dialog input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)
     const lead = $('.lead');
     if (lead) lead.textContent = '点开学校卡片就能看到登录链接。解锁后可保存 / 更新用户名、邮箱、密码、申请号和补充登录信息。数据只留在这台设备上。';
     const notice = $('.notice');
-    if (notice) notice.innerHTML = '<strong>Android 版：</strong>账号用主密码加密（AES-GCM），主密码不保存、不上传。点「打开登录」会在 App 内置浏览器打开；所有 34 个入口都用同一套语义识别登录框（标签、ARIA、autocomplete、表单上下文，不依赖每校 XPath），不会自动提交。入口页会尝试打开明确的 Sign in / Login；有多个登录方式、验证码或 2FA 时需要你操作。请核对地址栏域名；未解锁时不会填入。';
+    if (notice) notice.innerHTML = '<strong>Android 版：</strong>账号用主密码加密（AES-GCM），主密码不保存、不上传。解锁后可用系统指纹 / 人脸（强生物识别）快速解锁；忘记主密码仍无法恢复。点「打开登录」会在 App 内置浏览器打开；所有 34 个入口都用同一套语义识别登录框（标签、ARIA、autocomplete、表单上下文，不依赖每校 XPath），不会自动提交。入口页会尝试打开明确的 Sign in / Login；有多个登录方式、验证码或 2FA 时需要你操作。请核对地址栏域名；未解锁时不会填入。';
     const vue = navigator.userAgent.match(/Chrome\/([\d.]+)/);
     const footer = $('footer');
-    if (footer) footer.innerHTML = '<h3>安卓版说明</h3><p>本页已内置于 APK，可离线打开。数据只在本 App 的 WebView 存储里，与浏览器里的网页版保险箱互不相通 — 请用「导入备份」迁移，或重新填写。</p><p>只有 App 自己的内置浏览器（WebView，Chromium 内核）才会自动填。外部浏览器里仍只能复制粘贴。自动填：全部 34 个入口都用通用语义识别登录框（按配置的学校域名白名单），不靠固定站点选择器；入口页会自动尝试明确的 Sign in / Login，多个登录方式由你选。卡片里的「补充登录信息」可填出生城市、HKID 等额外字段。</p><p>App 不会捕获 / 自动保存你在登录页手动输入的账号；要保存请回卡片填写，或用「导入 Chrome 密码 CSV」。</p>' + (vue ? '<p>内置浏览器内核：Chrome ' + esc(vue[1]) + '</p>' : '');
+    if (footer) footer.innerHTML = '<h3>安卓版说明</h3><p>本页已内置于 APK，可离线打开。数据只在本 App 的 WebView 存储里，与浏览器里的网页版保险箱互不相通 — 请用「导入备份」迁移，或重新填写。</p><p>只有 App 自己的内置浏览器（WebView，Chromium 内核）才会自动填。外部浏览器里仍只能复制粘贴。自动填：全部 34 个入口都用通用语义识别登录框（按配置的学校域名白名单），不靠固定站点选择器；入口页会自动尝试明确的 Sign in / Login，多个登录方式由你选。卡片里的「补充登录信息」可填出生城市、HKID 等额外字段。解锁后还可在保险箱里启用系统指纹 / 人脸快速解锁（用 Android Keystore 包裹保险箱 AES 密钥，不保存生物特征）。</p><p>App 不会捕获 / 自动保存你在登录页手动输入的账号；要保存请回卡片填写，或用「导入 Chrome 密码 CSV」。</p>' + (vue ? '<p>内置浏览器内核：Chrome ' + esc(vue[1]) + '</p>' : '');
   }
   blob = loadStored();
+  loadBiometricStatus();
+  if (bioInfo.enrolled && (!blob || bioInfo.salt !== String(blob.salt || ''))) {
+    forgetNativeBiometric();
+    loadBiometricStatus();
+  }
   renderList();
   updateAuthUI();
 })();

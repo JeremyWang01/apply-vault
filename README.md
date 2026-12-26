@@ -12,9 +12,10 @@
 
 ## Android APK 版（HarmonyOS 7 / 卓易通）
 
-最新 **1.4.0**（2026-12-25）：
+最新 **1.5.0**（2026-12-26）：
 
-- 文件：`ApplyVault-Android-1.4.0.apk`（根目录） · **在线下载**：https://jeremywang01.github.io/apply-vault/ApplyVault-Android-1.4.0.apk
+- 文件：`ApplyVault-Android-1.5.0.apk`（根目录） · **在线下载**：https://jeremywang01.github.io/apply-vault/ApplyVault-Android-1.5.0.apk
+- **指纹 / 人脸快速解锁（1.5.0 新增）**：解锁后在保险箱里启用；调用系统强生物识别（指纹 + 系统开放给 APK 的 3D 人脸），用 Android Keystore 包裹保险箱密钥。主密码仍可随时解锁，取消生物识别就回到密码框。说明见 [`android/BIOMETRIC.md`](android/BIOMETRIC.md)
 - **应用内 OTA 更新（1.4.0 新增）**：右上角「检查更新」或启动后最多每天自动检查；从 GitHub Releases 读取版本、下载 APK、校验 SHA-256 与本机同签名后才能交给系统安装器。不会静默安装；需要一次「安装未知应用」授权。详见 [`android/OTA.md`](android/OTA.md)
 - **全部 34 个入口都接入通用自动填**（实测 24 个直接填好，另有 1 个两步、1 个等你选登录方式）：内置浏览器用标签、ARIA、autocomplete、表单上下文来识别邮箱/用户名/申请号/密码，**不写每校 XPath 或 CSS selector**；改 class/id/包装层后仍能读。不会自动提交
 - 入口页会尝试打开可见的 Sign in / Login / My Status；多个登录方式（如 UCL 的三种身份）由你选。页面需要验证码 / 2FA / 手动选择时不会绕过

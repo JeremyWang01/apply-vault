@@ -52,6 +52,7 @@ public class MainActivity extends Activity {
     private String pendingExportJson;
     private PermissionRequest pendingPermissionRequest;
     private UpdateManager updateManager;
+    private BiometricUnlockManager biometricManager;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -60,8 +61,9 @@ public class MainActivity extends Activity {
         webView.setBackgroundColor(0xFFF3F5F9);
         configureWebView(webView);
         setContentView(webView);
-        webView.loadUrl(START_URL);
+        biometricManager = new BiometricUnlockManager(this, webView);
         updateManager = new UpdateManager(this);
+        webView.loadUrl(START_URL);
         updateManager.scheduleAutoCheck();
     }
 
@@ -319,6 +321,10 @@ public class MainActivity extends Activity {
             updateManager.destroy();
             updateManager = null;
         }
+        if (biometricManager != null) {
+            biometricManager.destroy();
+            biometricManager = null;
+        }
         if (webView != null) {
             webView.destroy();
             webView = null;
@@ -428,6 +434,26 @@ public class MainActivity extends Activity {
                     if (updateManager != null) updateManager.checkNow();
                 }
             });
+        }
+        @JavascriptInterface
+        public String biometricStatus() {
+            return biometricManager == null ? "{\"available\":false,\"enrolled\":false,\"salt\":\"\"}"
+                    : biometricManager.statusJson();
+        }
+
+        @JavascriptInterface
+        public void biometricEnroll(final String keyBase64, final String saltBase64) {
+            if (biometricManager != null) biometricManager.enroll(keyBase64, saltBase64);
+        }
+
+        @JavascriptInterface
+        public void biometricUnlock() {
+            if (biometricManager != null) biometricManager.unlock();
+        }
+
+        @JavascriptInterface
+        public void biometricDisable() {
+            if (biometricManager != null) biometricManager.disable();
         }
     }
 }
